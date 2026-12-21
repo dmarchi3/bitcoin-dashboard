@@ -247,6 +247,20 @@ function formatDuration(seconds) {
   if (mins >= 60) return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
   return mins + "m " + secs + "s";
 }
+function setDifficultyChange(value) {
+  const element = $("difficultyChange");
+  if (!element) return;
+
+  const numericValue = Number(String(value).replace("%", "").trim());
+  if (!Number.isFinite(numericValue)) {
+    element.textContent = "--";
+    element.style.color = "var(--muted)";
+    return;
+  }
+
+  element.textContent = typeof value === "number" ? formatPercent(value) : String(value);
+  element.style.color = numericValue < 0 ? "var(--red)" : "var(--green)";
+}
 function reportSource(name, ok) {
   if (ok) state.sourceFailures.delete(name); else state.sourceFailures.add(name);
   const status = $("connectionStatus"); if (!status) return;
@@ -775,7 +789,9 @@ async function refreshNetwork() {
   if (difficultyResult.status === "fulfilled") {
     const difficulty = difficultyResult.value;
     if (Number.isFinite(Number(difficulty.difficultyChange))) {
-      saveNetwork("difficultyChange", "difficultyChange", formatPercent(difficulty.difficultyChange));
+      const adjustment = formatPercent(Number(difficulty.difficultyChange));
+      setDifficultyChange(adjustment);
+      cachedNetwork.difficultyChange = adjustment;
     } else {
       networkErrors++;
     }
@@ -788,7 +804,7 @@ async function refreshNetwork() {
   } else {
     networkErrors++;
     console.error("Difficulty endpoint failed:", difficultyResult.reason);
-    if (cachedNetwork.difficultyChange) setText("difficultyChange", cachedNetwork.difficultyChange);
+    if (cachedNetwork.difficultyChange) setDifficultyChange(cachedNetwork.difficultyChange);
     if (cachedNetwork.blocksRemaining) setText("blocksRemaining", cachedNetwork.blocksRemaining);
   }
 
@@ -923,6 +939,7 @@ function loadWarmCache() {
     for (const [key, value] of Object.entries(network)) {
       if (typeof value === "string" && $(key)) setText(key, value);
     }
+    if (network.difficultyChange) setDifficultyChange(network.difficultyChange);
   }
 }
 function initialize() {
