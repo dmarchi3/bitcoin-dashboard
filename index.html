@@ -354,6 +354,68 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   .quad-four.clean-market .macro-value{font-size:11px}
 }
 
+
+/* Quadrant 04: six equal metric cards, matching Quadrant 02 */
+.quad-four.clean-market{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:9px;
+  flex:1;
+  min-height:0;
+  align-content:stretch;
+}
+.quad-four.clean-market .metric{
+  background:linear-gradient(135deg,#1c2b3b,#172433);
+  border:1px solid #26384a;
+  border-radius:7px;
+  padding:11px 12px;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.quad-four.clean-market .metric-label{
+  font-size:9px;
+  letter-spacing:.75px;
+  color:var(--muted);
+  line-height:1.3;
+  margin-bottom:7px;
+}
+.quad-four.clean-market .metric-value{
+  font-size:clamp(14px,1.5vw,19px);
+  font-weight:750;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.quad-four.clean-market .metric-note{
+  font-size:9px;
+  color:var(--green);
+  margin-top:5px;
+  line-height:1.3;
+}
+.quad-four.clean-market #fearGreedValue,
+.quad-four.clean-market #fearGreedLabel{
+  color:var(--green);
+}
+@media(max-width:850px){
+  .quad-four.clean-market{
+    min-height:210px;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .quad-four.clean-market .metric{padding:8px 9px}
+  .quad-four.clean-market .metric-label{
+    font-size:8px;
+    letter-spacing:.3px;
+    margin-bottom:5px;
+  }
+  .quad-four.clean-market .metric-value{font-size:clamp(11px,2.4vw,15px)}
+  .quad-four.clean-market .metric-note{font-size:7px;margin-top:4px}
+}
+
 </style>
 </head>
 <body>
@@ -395,43 +457,40 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">04</span>MARKET SENTIMENT &amp; GOLD</div><span class="tag">ALTERNATIVE ASSETS</span></div>
   <div class="quad-four clean-market">
-   <div class="market-tile gold-tile">
-    <div class="sub-title">GOLD PRICE USD</div>
-    <div class="gold-price" id="goldPrice">--</div>
-    <div class="gold-symbol">USD / TROY OUNCE</div>
+   <div class="metric">
+    <div class="metric-label">GOLD PRICE USD</div>
+    <div class="metric-value" id="goldPrice">--</div>
+    <div class="metric-note">USD / TROY OUNCE</div>
    </div>
-   <div class="market-tile macro-tile">
-    <div class="macro-row">
-     <div class="macro-meta">
-      <span class="macro-label">USD / BRL</span>
-      <span class="macro-date" id="usdBrlDate">--</span>
-     </div>
-     <span class="macro-value" id="usdBrlValue">--</span>
-    </div>
-    <div class="macro-row">
-     <div class="macro-meta">
-      <span class="macro-label">BRENT SPOT</span>
-      <span class="macro-date" id="brentSpotDate">--</span>
-     </div>
-     <span class="macro-value" id="brentSpotValue">--</span>
-    </div>
-    <div class="macro-row">
-     <div class="macro-meta">
-      <span class="macro-label">BTC / XAU (OZ)</span>
-      <span class="macro-date">Gold ounces per BTC</span>
-     </div>
-     <span class="macro-value macro-value-with-unit"><span id="btcGoldRatio">--</span><span class="macro-unit">oz</span></span>
-    </div>
+   <div class="metric">
+    <div class="metric-label">BTC / XAU (OZ)</div>
+    <div class="metric-value"><span id="btcGoldRatio">--</span> oz</div>
+    <div class="metric-note">Gold ounces per BTC</div>
    </div>
-   <div class="market-tile fear-tile fear-inline">
-    <span class="fear-inline-title">Fear And Greed Index</span>
-    <span class="sentiment-number" id="fearGreedValue">--</span>
-    <span class="fear-inline-classification">(<span class="sentiment-category" id="fearGreedLabel">loading</span>)</span>
+   <div class="metric">
+    <div class="metric-label">BRENT CRUDE OIL</div>
+    <div class="metric-value" id="brentSpotValue">--</div>
+    <div class="metric-note" id="brentSpotDate">USD / BARREL · EIA</div>
+   </div>
+   <div class="metric">
+    <div class="metric-label">USD / BRL</div>
+    <div class="metric-value" id="usdBrlValue">--</div>
+    <div class="metric-note" id="usdBrlDate">Reference rate</div>
+   </div>
+   <div class="metric">
+    <div class="metric-label">US 10Y TREASURY</div>
+    <div class="metric-value" id="us10yValue">--</div>
+    <div class="metric-note" id="us10yDate">Daily par yield</div>
+   </div>
+   <div class="metric">
+    <div class="metric-label">FEAR AND GREED INDEX</div>
+    <div class="metric-value" id="fearGreedValue">--</div>
+    <div class="metric-note" id="fearGreedLabel">loading</div>
    </div>
   </div>
  </section>
 </main>
-<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">FRANKFURTER</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
+<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">FRANKFURTER</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · <a href="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed" target="_blank" rel="noopener">U.S. TREASURY 10Y</a> · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
 <script>
 "use strict";
 
@@ -442,7 +501,8 @@ const API = {
   fearGreed: "https://api.alternative.me/fng/?limit=1&format=json",
   gold: "https://api.gold-api.com/price/XAU",
   usdBrl: "https://api.frankfurter.dev/v2/rate/usd/brl",
-  brentSpot: "https://api.agentdatahub.de/api/v1/call/crude-oil-spot-prices?grade=brent&compact=1"
+  brentSpot: "https://api.agentdatahub.de/api/v1/call/crude-oil-spot-prices?grade=brent&compact=1",
+  us10y: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=" + new Date().getUTCFullYear()
 };
 const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
@@ -1138,26 +1198,45 @@ async function refreshNetwork() {
   reportSource("Bitcoin network", networkErrors === 0);
   markUpdated();
 }
+function renderFearGreed(value, label) {
+  const score = Number(value);
+  if (!Number.isFinite(score)) return;
+
+  setText("fearGreedValue", String(score));
+  setText("fearGreedLabel", String(label || "").toLowerCase());
+
+  const color = score < 25 ? "#ef7180" :
+    score < 50 ? "#e9a04a" :
+    score < 75 ? "#d5c65c" : "#42cf98";
+
+  if ($("fearGreedValue")) $("fearGreedValue").style.color = color;
+  if ($("fearGreedLabel")) $("fearGreedLabel").style.color = color;
+}
+
 async function refreshFearGreed() {
   try {
-    const data = await fetchJson(API.fearGreed), row = data?.data?.[0], value = Number(row?.value);
+    const data = await fetchJson(API.fearGreed);
+    const row = data?.data?.[0];
+    const value = Number(row?.value);
     if (!Number.isFinite(value)) throw new Error("Invalid Fear & Greed data");
-    setText("fearGreedValue", String(value)); setText("fearGreedLabel", String(row.value_classification || "").toLowerCase());
-    const color = value < 25 ? "#ef7180" : value < 50 ? "#e9a04a" : value < 75 ? "#d5c65c" : "#42cf98";
-    $("fearGreedValue").style.color = color; $("fearGreedLabel").style.color = color;
+
+    renderFearGreed(value, row.value_classification);
     cachedWrite("fear-greed", { value, label: row.value_classification });
-    reportSource("Fear & Greed", true); markUpdated();
+    reportSource("Fear & Greed", true);
+    markUpdated();
   } catch (error) {
     console.error("Fear & Greed:", error);
     const old = cachedRead("fear-greed", 3 * 24 * 60 * 60_000);
-    if (old) { setText("fearGreedValue", String(old.value)); setText("fearGreedLabel", String(old.label || "").toLowerCase()); }
+    if (old) renderFearGreed(old.value, old.label);
     reportSource("Fear & Greed", false);
   }
 }
+
 async function refreshMacroReferences() {
-  const [fxResult, brentResult] = await Promise.allSettled([
+  const [fxResult, brentResult, treasuryResult] = await Promise.allSettled([
     fetchJson(API.usdBrl),
-    fetchJson(API.brentSpot)
+    fetchJson(API.brentSpot),
+    fetchText(API.us10y)
   ]);
 
   // USD/BRL is a daily reference rate, not a tick-by-tick FX quote.
@@ -1166,14 +1245,13 @@ async function refreshMacroReferences() {
     const rate = Number(fx?.rate);
     if (Number.isFinite(rate) && rate > 0) {
       setText("usdBrlValue", formatBrlRate(rate));
-      setText("usdBrlDate", fx.date ? "Reference · " + fx.date : "Reference rate");
+      setText("usdBrlDate", fx.date ? "Frankfurter · " + fx.date : "Reference rate");
       cachedWrite("usd-brl", { rate, date: fx.date });
     } else {
-      console.warn("Frankfurter returned an invalid USD/BRL quote:", fx);
       const old = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
       if (old?.rate) {
         setText("usdBrlValue", formatBrlRate(old.rate));
-        setText("usdBrlDate", old.date ? "Reference · " + old.date : "Cached rate");
+        setText("usdBrlDate", old.date ? "Frankfurter · " + old.date : "Cached rate");
       }
     }
   } else {
@@ -1181,35 +1259,91 @@ async function refreshMacroReferences() {
     const old = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
     if (old?.rate) {
       setText("usdBrlValue", formatBrlRate(old.rate));
-      setText("usdBrlDate", old.date ? "Reference · " + old.date : "Cached rate");
+      setText("usdBrlDate", old.date ? "Frankfurter · " + old.date : "Cached rate");
     }
   }
 
-  // Brent Spot is the EIA Europe Brent Spot Price FOB, reported in USD/barrel.
+  // Brent Spot is the EIA Europe Brent Spot Price FOB, in USD per barrel.
   if (brentResult.status === "fulfilled") {
     const response = brentResult.value;
     const latest = response?.data?.latest;
     const value = Number(latest?.value);
     const observationDate = latest?.period || response?.as_of;
+
     if (Number.isFinite(value) && value > 0) {
-      setText("brentSpotValue", formatUsd(value, 2) + " / bbl");
-      setText("brentSpotDate", observationDate ? "EIA · " + observationDate : "EIA spot");
+      setText("brentSpotValue", formatUsd(value, 2));
+      setText("brentSpotDate", observationDate ? "EIA · " + observationDate : "USD / BARREL");
       cachedWrite("brent-spot", { value, date: observationDate });
     } else {
       console.warn("Brent Spot API returned no valid latest value:", response);
       const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
       if (old?.value) {
-        setText("brentSpotValue", formatUsd(old.value, 2) + " / bbl");
-        setText("brentSpotDate", old.date ? "EIA · " + old.date : "Cached EIA data");
+        setText("brentSpotValue", formatUsd(old.value, 2));
+        setText("brentSpotDate", old.date ? "EIA · " + old.date : "USD / BARREL");
       }
     }
   } else {
     console.warn("Brent Spot reference unavailable:", brentResult.reason);
     const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
     if (old?.value) {
-      setText("brentSpotValue", formatUsd(old.value, 2) + " / bbl");
-      setText("brentSpotDate", old.date ? "EIA · " + old.date : "Cached EIA data");
+      setText("brentSpotValue", formatUsd(old.value, 2));
+      setText("brentSpotDate", old.date ? "EIA · " + old.date : "USD / BARREL");
     }
+  }
+
+  // Official U.S. Treasury daily par yield curve: extract the latest 10-year point.
+  if (treasuryResult.status === "fulfilled") {
+    try {
+      const xml = new DOMParser().parseFromString(treasuryResult.value, "application/xml");
+      if (xml.getElementsByTagName("parsererror").length) {
+        throw new Error("Invalid Treasury XML");
+      }
+
+      const entries = Array.from(xml.getElementsByTagNameNS("*", "entry"));
+      const observations = [];
+      for (const entry of entries) {
+        const properties = entry.getElementsByTagNameNS("*", "properties")[0] || entry;
+        const nodes = Array.from(properties.getElementsByTagName("*"));
+        const dateNode = nodes.find(node => node.localName === "NEW_DATE");
+        const yieldNode = nodes.find(node => node.localName === "BC_10YEAR");
+        const dateText = dateNode ? dateNode.textContent.trim() : "";
+        const value = yieldNode ? Number(yieldNode.textContent.trim()) : NaN;
+        const timestamp = Date.parse(dateText);
+
+        if (Number.isFinite(value) && value > 0 && Number.isFinite(timestamp)) {
+          observations.push({ value, timestamp });
+        }
+      }
+
+      observations.sort((a, b) => b.timestamp - a.timestamp);
+      const latest = observations[0];
+      if (!latest) throw new Error("No valid 10-year yield observation in Treasury feed");
+
+      const dateLabel = new Intl.DateTimeFormat("en-US", {
+        month: "short", day: "2-digit", year: "numeric", timeZone: "UTC"
+      }).format(new Date(latest.timestamp));
+
+      setText("us10yValue", latest.value.toFixed(2) + "%");
+      setText("us10yDate", "U.S. Treasury · " + dateLabel);
+      cachedWrite("us-10y", { value: latest.value, date: dateLabel, timestamp: latest.timestamp });
+      reportSource("US 10Y Treasury", true);
+    } catch (error) {
+      console.error("Could not parse U.S. Treasury yield:", error);
+      const old = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
+      if (old?.value) {
+        setText("us10yValue", Number(old.value).toFixed(2) + "%");
+        setText("us10yDate", "U.S. Treasury · " + (old.date || "Cached observation"));
+      }
+      reportSource("US 10Y Treasury", false);
+    }
+  } else {
+    console.error("U.S. Treasury yield feed unavailable:", treasuryResult.reason);
+    const old = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
+    if (old?.value) {
+      setText("us10yValue", Number(old.value).toFixed(2) + "%");
+      setText("us10yDate", "U.S. Treasury · " + (old.date || "Cached observation"));
+    }
+    reportSource("US 10Y Treasury", false);
   }
 
   markUpdated();
@@ -1270,9 +1404,28 @@ function loadWarmCache() {
     setText("btcDominance", Number(market.global?.bitcoin_dominance_percentage).toFixed(2) + "%"); setText("athDrawdown", formatPercent(market.quote.percent_from_price_ath));
   }
   const sentiment = cachedRead("fear-greed", 3 * 24 * 60 * 60_000);
-  if (sentiment) { setText("fearGreedValue", String(sentiment.value)); setText("fearGreedLabel", String(sentiment.label || "").toLowerCase()); }
+  if (sentiment) renderFearGreed(sentiment.value, sentiment.label);
+
   const gold = cachedRead("gold-price", 24 * 60 * 60_000);
-  if (gold?.price) setText("goldPrice", formatUsd(gold.price));
+  if (gold?.price) {
+    setText("goldPrice", formatUsd(gold.price));
+    if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / gold.price).toFixed(2));
+  }
+  const fx = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
+  if (fx?.rate) {
+    setText("usdBrlValue", formatBrlRate(fx.rate));
+    setText("usdBrlDate", fx.date ? "Frankfurter · " + fx.date : "Cached rate");
+  }
+  const brent = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
+  if (brent?.value) {
+    setText("brentSpotValue", formatUsd(brent.value, 2));
+    setText("brentSpotDate", brent.date ? "EIA · " + brent.date : "USD / BARREL");
+  }
+  const us10y = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
+  if (us10y?.value) {
+    setText("us10yValue", Number(us10y.value).toFixed(2) + "%");
+    setText("us10yDate", "U.S. Treasury · " + (us10y.date || "Cached observation"));
+  }
   const daily = cachedRead("daily-candles-v2", 365 * 24 * 60 * 60_000);
   if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
   const hourly = cachedRead("hourly-candles-v3-1", 24 * 60 * 60_000);
