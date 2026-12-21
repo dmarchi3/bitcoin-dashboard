@@ -177,6 +177,7 @@ const state = {
   btcPrice: null,
   dailyCandles: [],
   hourlyCandles: [],
+  sixHourlyCandles: [],
   currentPeriod: "1D",
   sourceFailures: new Set(),
   btcSocket: null,
@@ -269,9 +270,14 @@ function drawChart(values) {
   render();
   if (!canvas.dataset.resizeBound) { new ResizeObserver(render).observe(canvas); canvas.dataset.resizeBound = "1"; }
 }
+function getPeriodCandles() {
+  if (state.currentPeriod === "1D") return state.hourlyCandles;
+  if (state.currentPeriod === "1W" || state.currentPeriod === "1M") return state.sixHourlyCandles;
+  return state.dailyCandles;
+}
+
 function getSelectedPeriodCandles() {
-  const isIntraday = state.currentPeriod === "1D";
-  const all = isIntraday ? state.hourlyCandles : state.dailyCandles;
+  const all = getPeriodCandles();
   if (!Array.isArray(all) || all.length === 0) return [];
 
   const daysByPeriod = { "1D": 1, "1W": 7, "1M": 30, "365D": 365 };
@@ -300,7 +306,13 @@ function updatePeriodChange() {
     return;
   }
 
-  const firstCandle = selected[0];
+  const allCandles = getPeriodCandles();
+  const cutoff = Math.floor(Date.now() / 1000) -
+    ({ "1D": 1, "1W": 7, "1M": 30, "365D": 365 }[state.currentPeriod] || 1) * 86400;
+  const precedingCandle = allCandles
+    .filter(candle => Number(candle.time) <= cutoff)
+    .sort((a, b) => Number(b.time) - Number(a.time))[0];
+  const firstCandle = precedingCandle || selected[0];
   const referencePrice = Number(firstCandle.open) > 0
     ? Number(firstCandle.open)
     : Number(firstCandle.close);
@@ -344,7 +356,7 @@ async function loadHistory(force = false) {
   try {
     const now = Date.now();
     const day = 86400_000;
-    const start = new Date(now - 365 * day);
+    const start = new Date(now - 366 * day);
     const split = new Date(now - 70 * day);
     const end = new Date(now);
     const base = API.coinbase + "/products/BTC-USD/candles?granularity=86400";
@@ -394,7 +406,7 @@ async function loadIntradayCandles() {
 
   try {
     const end = new Date();
-    const start = new Date(end.getTime() - 24 * 60 * 60_000);
+    const start = new Date(end.getTime() - 25 * 60 * 60_000);
     const url = API.coinbase + "/products/BTC-USD/candles?granularity=3600&start=" +
       encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(end.toISOString());
     const rows = await fetchJson(url);
@@ -421,6 +433,44 @@ async function loadIntradayCandles() {
     }
   }
 }
+async function loadSixHourlyCandles() {
+  const cached = cachedRead("six-hour-candles-v1", REFRESH.intraday);
+  if (cached?.length > 1) {
+    state.sixHourlyCandles = cached;
+    renderSelectedChart();
+    return;
+  }
+
+  try {
+    const end = new Date();
+    const start = new Date(end.getTime() - (30 * 24 + 6) * 60 * 60_000);
+    const url = API.coinbase + "/products/BTC-USD/candles?granularity=21600&start=" +
+      encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(end.toISOString());
+    const rows = await fetchJson(url);
+
+    state.sixHourlyCandles = rows
+      .filter(row => Array.isArray(row) && row.length >= 5)
+      .map(row => ({
+        time: Number(row[0]),
+        open: Number(row[3]),
+        close: Number(row[4])
+      }))
+      .filter(row => Number.isFinite(row.time) && Number.isFinite(row.open) &&
+        Number.isFinite(row.close) && row.close > 0)
+      .sort((a, b) => a.time - b.time);
+
+    cachedWrite("six-hour-candles-v1", state.sixHourlyCandles);
+    renderSelectedChart();
+  } catch (error) {
+    console.error("BTC six-hour candles:", error);
+    const old = cachedRead("six-hour-candles-v1", 24 * 60 * 60_000);
+    if (old?.length > 1) {
+      state.sixHourlyCandles = old;
+      renderSelectedChart();
+    }
+  }
+}
+
 function renderMovingAverages() {
   if (state.dailyCandles.length < 200) return;
   const closes = state.dailyCandles.slice(-200).map(c => c.close);
@@ -795,6 +845,8 @@ async function selectPeriod(period) {
 
   if (period === "1D") {
     await loadIntradayCandles();
+  } else if (period === "1W" || period === "1M") {
+    await loadSixHourlyCandles();
   } else if (state.dailyCandles.length < 2) {
     await loadHistory();
   }
@@ -817,6 +869,8 @@ function loadWarmCache() {
   if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
   const hourly = cachedRead("hourly-candles-v2", 24 * 60 * 60_000);
   if (hourly?.length > 1) state.hourlyCandles = hourly;
+  const sixHourly = cachedRead("six-hour-candles-v1", 24 * 60 * 60_000);
+  if (sixHourly?.length > 1) state.sixHourlyCandles = sixHourly;
   updatePeriodChange();
   const network = cachedRead("network-data", 7 * 24 * 60 * 60_000);
   if (network) {
