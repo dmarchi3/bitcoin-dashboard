@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitcoin Dashboard</title>
+<style>
+:root{
+  --bg:#0a111b;--panel:#121d2a;--panel2:#182637;--line:#29394b;
+  --text:#e8eef5;--muted:#91a1b3;--orange:#f7931a;--green:#42cf98;
+  --red:#ef7180;--blue:#72a9e8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+body{padding:18px 22px 14px}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:14px;padding:0 2px 12px}
+.brand{font-size:21px;font-weight:800;letter-spacing:.5px}.brand b{color:var(--orange)}
+.subtitle{color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:5px}
+.header-right{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:11px}
+.live-dot{color:var(--green);font-weight:700}
+.dashboard{height:calc(100vh - 112px);min-height:570px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:13px}
+.panel{position:relative;min-width:0;min-height:0;background:linear-gradient(145deg,#152231 0%,#111b27 100%);border:1px solid var(--line);border-radius:11px;padding:15px 17px;box-shadow:0 7px 22px #00000018;display:flex;flex-direction:column}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex:0 0 auto}
+.panel-title{font-size:11px;letter-spacing:1.35px;font-weight:800;color:#b4c1ce}
+.panel-number{font-size:10px;color:#64778b;margin-right:7px}
+.tag{font-size:9px;letter-spacing:.7px;color:var(--muted);border:1px solid var(--line);padding:4px 7px;border-radius:5px}
+.price-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.price{font-size:clamp(27px,3vw,36px);font-weight:750;letter-spacing:-1.2px;line-height:1}
+.price-change{font-size:12px;color:var(--green);font-weight:700;margin-top:7px}
+.price-meta{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.chart-wrap{position:relative;flex:1;min-height:100px;margin-top:10px}
+canvas{display:block;width:100%;height:100%}
+.periods{display:flex;gap:5px;flex:0 0 auto;margin-top:8px}
+.periods button{background:#1d2c3c;border:1px solid transparent;color:var(--muted);padding:5px 10px;border-radius:5px;font-size:10px;cursor:pointer}
+.periods button.active{background:#3a2b1c;border-color:#8b571d;color:#ffb34f}
+.indicators{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;flex:1;align-content:stretch}
+.metric{background:linear-gradient(135deg,#1c2b3b,#172433);border:1px solid #26384a;border-radius:7px;padding:11px 12px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.metric-label{font-size:9px;letter-spacing:.75px;color:var(--muted);line-height:1.3;margin-bottom:7px}
+.metric-value{font-size:clamp(15px,1.6vw,20px);font-weight:750;white-space:nowrap}
+.metric-note{font-size:9px;color:var(--green);margin-top:5px;line-height:1.3}
+.network-table{width:100%;border-collapse:collapse;flex:1}
+.network-table tr{border-bottom:1px solid #253446}
+.network-table tr:last-child{border-bottom:0}
+.network-table td{padding:7px 3px;font-size:11px;line-height:1.25}
+.network-table td:first-child{color:var(--muted)}
+.network-table td:last-child{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.network-foot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:9px;padding-top:8px;border-top:1px solid var(--line);margin-top:5px}
+.network-foot strong{color:var(--blue);font-weight:650}
+.sentiment-top{display:flex;align-items:center;gap:14px;margin-bottom:5px}
+.sentiment-value{font-size:40px;line-height:1;font-weight:800;color:var(--green)}
+.sentiment-label{font-size:12px;color:var(--green);font-weight:800;letter-spacing:.7px}
+.sentiment-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.quad-four{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;flex:1;min-height:0}
+.sub-title{font-size:9px;letter-spacing:1px;color:var(--muted);font-weight:750;margin-bottom:12px}
+.market-tile{min-width:0;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(145deg,#192939,#152230);border:1px solid #2a3b4e;border-radius:9px;padding:15px 16px}
+.fear-tile{align-items:center;justify-content:center;gap:9px;position:relative;overflow:hidden;background:linear-gradient(145deg,#1b3040 0%,#172735 58%,#142331 100%);border-color:#345064;text-align:center}
+.fear-tile:before{content:"";position:absolute;width:118px;height:118px;border-radius:50%;right:-48px;top:-52px;border:1px solid #42cf981c;box-shadow:0 0 0 14px #42cf9808,0 0 0 29px #42cf9805;pointer-events:none}
+.sentiment-number{font-size:clamp(46px,4.5vw,60px);line-height:1;font-weight:800;letter-spacing:-2.5px;color:var(--green);font-variant-numeric:tabular-nums;text-shadow:0 0 22px #42cf9828}
+.sentiment-category{font-size:12px;font-weight:800;letter-spacing:1.1px;color:var(--green)}
+.gold-price{font-size:clamp(22px,2.3vw,30px);font-weight:800;letter-spacing:-.8px;white-space:nowrap;color:var(--text)}
+.gold-symbol{font-size:9px;color:var(--muted);margin-top:9px;letter-spacing:.8px}
+.ratio-tile{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:linear-gradient(105deg,#1b2c3d,#202a35)}
+.ratio-tile .sub-title{margin:0 0 5px}
+.ratio-caption{font-size:9px;color:var(--muted)}
+.ratio-value{font-size:clamp(25px,2.7vw,34px);font-weight:800;color:var(--orange);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ratio-value span{font-size:12px;color:var(--muted);font-weight:600}
+.sentiment-scale{margin-top:10px}
+.fear-box{justify-content:flex-start;gap:8px}
+.fear-box .sentiment-top{align-items:center;min-height:74px}
+.fear-box .sentiment-value{font-size:clamp(38px,4vw,52px);letter-spacing:-1.5px}
+.fear-box .sentiment-scale{margin-top:9px}
+.gold-spark{height:78px;min-height:55px;margin-top:8px}
+.ratio-value{font-size:clamp(24px,2.6vw,32px)}
+.gold-price{font-size:clamp(22px,2.3vw,30px);font-weight:800;letter-spacing:-.7px;white-space:nowrap}
+.gold-symbol{font-size:9px;color:var(--muted);margin-top:7px;letter-spacing:.7px}
+.gold-spark{height:65px;min-height:45px;margin-top:auto}
+.gold-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:8px;margin-top:5px}
+.gold-meta b{color:var(--text);margin-left:3px}
+.ratio-caption{font-size:9px;color:var(--muted)}
+.ratio-value{font-size:clamp(21px,2.3vw,29px);font-weight:800;color:var(--orange);white-space:nowrap}
+.ratio-value span{font-size:12px;color:var(--muted);font-weight:600}
+.sentiment-scale{height:7px;border-radius:10px;background:linear-gradient(90deg,#e65c62 0%,#e7a34b 35%,#d5c65c 55%,#54bf88 100%);position:relative;margin:12px 1px 5px}
+.scale-marker{position:absolute;left:72%;top:-4px;width:3px;height:15px;background:#fff;border:1px solid #17202b;border-radius:2px}
+.scale-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:9px}
+.sentiment-chart{position:relative;flex:1;min-height:90px;margin-top:8px}
+footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:.5px;padding-top:8px}
+@media(max-width:850px){
+ body{padding:12px}.dashboard{height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:auto;gap:11px}
+ .panel{min-height:285px}.panel:nth-child(2){min-height:270px}.panel:nth-child(3){min-height:310px}
+ .chart-wrap{height:145px;flex:none}.sentiment-chart{height:100px;flex:none}
+ .quad-four{min-height:235px}.market-tile{min-height:145px}
+}
+@media(max-height:700px) and (min-width:851px){
+ body{padding:12px 16px 10px}header{height:48px;margin-bottom:10px;padding-bottom:8px}
+ .dashboard{height:calc(100vh - 92px);min-height:0;gap:10px}
+ .panel{padding:11px 14px}.panel-head{margin-bottom:8px}
+ .metric{padding:8px 9px}.metric-label{margin-bottom:4px}.metric-note{margin-top:3px}
+ .network-table td{padding:5px 3px}.sentiment-top{margin-bottom:2px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">₿ BITCOIN <b>DASHBOARD</b></div><div class="subtitle">MARKET &amp; NETWORK MONITOR</div></div>
+ <div class="header-right"><span>BTC / USD</span><span class="live-dot">● DEMO DATA</span></div>
+</header>
+<main class="dashboard">
+ <section class="panel">
+  <div class="panel-head"><div class="panel-title"><span class="panel-number">01</span>BITCOIN PRICE</div><span class="tag">BTC / USD</span></div>
+  <div class="price-row"><div><div class="price">$89,450.00</div><div class="price-change">▲ 2.34% <span style="color:var(--muted);font-weight:400">in the last 24 hours</span></div></div><div class="price-meta"><span>HIGH <b style="color:var(--text)">$90,200</b></span><span>LOW <b style="color:var(--text)">$87,100</b></span></div></div>
+  <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+  <div class="periods"><button>1D</button><button>1W</button><button class="active">1M</button><button>1Y</button><button>ALL</button></div>
+ </section>
+ <section class="panel">
+  <div class="panel-head"><div class="panel-title"><span class="panel-number">02</span>MARKET INDICATORS</div><span class="tag">VALUATION</span></div>
+  <div class="indicators">
+   <div class="metric"><div class="metric-label">SMA · 200 DAYS</div><div class="metric-value">$76,200</div><div class="metric-note">+17.39% vs. SMA</div></div>
+   <div class="metric"><div class="metric-label">MAYER MULTIPLE</div><div class="metric-value">1.17</div><div class="metric-note">Price / 200D SMA</div></div>
+   <div class="metric"><div class="metric-label">MARKET CAP</div><div class="metric-value">$1.78 T</div><div class="metric-note">BTC total valuation</div></div>
+   <div class="metric"><div class="metric-label">BTC DOMINANCE</div><div class="metric-value">58.4%</div><div class="metric-note">Share of crypto market</div></div>
+   <div class="metric"><div class="metric-label">REALIZED PRICE</div><div class="metric-value">$48,500</div><div class="metric-note">+84.4% vs. realized</div></div>
+   <div class="metric"><div class="metric-label">MVRV RATIO</div><div class="metric-value">1.84</div><div class="metric-note">Market / realized cap</div></div>
+  </div>
+ </section>
+ <section class="panel">
+  <div class="panel-head"><div class="panel-title"><span class="panel-number">03</span>BITCOIN NETWORK</div><span class="tag">ON-CHAIN / MINING</span></div>
+  <table class="network-table">
+   <tr><td>Latest block</td><td>#927,450</td></tr>
+   <tr><td>Average block time</td><td>9m 52s</td></tr>
+   <tr><td>Next difficulty adjustment</td><td style="color:var(--green)">+2.10%</td></tr>
+   <tr><td>Blocks remaining</td><td>1,050</td></tr>
+   <tr><td>Network hashrate</td><td>850 EH/s</td></tr>
+   <tr><td>Average transaction fee</td><td>12 sat/vB</td></tr>
+   <tr><td>Priority transaction fee (USD)</td><td>$1.85</td></tr>
+   <tr><td>Days to next halving</td><td>≈ 851 days</td></tr>
+  </table>
+ </section>
+ <section class="panel">
+  <div class="panel-head"><div class="panel-title"><span class="panel-number">04</span>MARKET SENTIMENT &amp; GOLD</div><span class="tag">ALTERNATIVE ASSETS</span></div>
+  <div class="quad-four clean-market">
+   <div class="market-tile fear-tile">
+    <div class="sentiment-number">72</div>
+    <div class="sentiment-category">GREED</div>
+   </div>
+   <div class="market-tile gold-tile">
+    <div class="sub-title">GOLD PRICE</div>
+    <div class="gold-price">$4,320.50</div>
+    <div class="gold-symbol">USD / TROY OUNCE</div>
+   </div>
+   <div class="market-tile ratio-tile">
+    <div>
+     <div class="sub-title">BTC / GOLD (OZ)</div>
+     <div class="ratio-caption">Gold ounces equivalent to 1 BTC</div>
+    </div>
+    <div class="ratio-value">20.70 <span>oz</span></div>
+   </div>
+  </div>
+ </section>
+</main>
+<footer>BITCOIN DASHBOARD · DEMONSTRATION VERSION — ALL VALUES ARE SIMULATED</footer>
+<script>
+function drawChart(id,data,color,min,max){
+ const canvas=document.getElementById(id),ctx=canvas.getContext("2d");
+ function render(){
+  const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  if(!r.width||!r.height)return;
+  canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w=r.width,h=r.height,pad=7,range=max-min;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#29394b";ctx.lineWidth=1;
+  for(let i=0;i<4;i++){const y=pad+i*(h-2*pad)/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  const pts=data.map((v,i)=>({x:pad+i*(w-2*pad)/(data.length-1),y:h-pad-(v-min)/range*(h-2*pad)}));
+  ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));
+  ctx.lineTo(pts[pts.length-1].x,h-pad);ctx.lineTo(pts[0].x,h-pad);ctx.closePath();
+  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,color+"35");grad.addColorStop(1,color+"00");ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+ }
+ render();new ResizeObserver(render).observe(canvas);
+}
+drawChart("priceChart",[72000,73500,71000,74500,76000,75000,78000,77000,79500,81000,79000,82500,84000,82000,85000,83500,87000,86000,88000,89500,87500,89000,91000,89450],"#f7931a",68000,93000);
+
+document.querySelectorAll(".periods button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".periods button").forEach(x=>x.classList.remove("active"));b.classList.add("active")}));
+</script>
+</body>
+</html>
