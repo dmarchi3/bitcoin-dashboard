@@ -220,6 +220,15 @@ function formatUsd(value, digits = 2) {
   const n = Number(value); if (!Number.isFinite(n)) return "--";
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
+function formatBtcPrice(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "--";
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0
+  }).format(n);
+}
 function formatCompactUsd(value) {
   const n = Number(value); if (!Number.isFinite(n)) return "--";
   const a = Math.abs(n);
@@ -497,7 +506,7 @@ function applyCoinbaseTicker(ticker) {
   if (!Number.isFinite(price) || price <= 0) return;
 
   state.btcPrice = price;
-  setText("btcPrice", formatUsd(price));
+  setText("btcPrice", formatBtcPrice(price));
 
   const high = Number(ticker.high_24h);
   const low = Number(ticker.low_24h);
@@ -526,7 +535,7 @@ async function refreshTicker() {
     if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid BTC ticker price");
 
     state.btcPrice = price;
-    setText("btcPrice", formatUsd(price));
+    setText("btcPrice", formatBtcPrice(price));
     cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
     renderMovingAverages();
     updatePeriodChange();
@@ -541,7 +550,7 @@ async function refreshTicker() {
     const old = cachedRead("btc-price", 24 * 60 * 60_000);
     if (old?.price && !state.btcPrice) {
       state.btcPrice = old.price;
-      setText("btcPrice", formatUsd(old.price));
+      setText("btcPrice", formatBtcPrice(old.price));
       updatePeriodChange();
     }
     if (!state.btcSocketConnected || Date.now() - state.btcSocketLastMessage > 15000) {
@@ -870,7 +879,7 @@ async function selectPeriod(period) {
 }
 function loadWarmCache() {
   const price = cachedRead("btc-price", 24 * 60 * 60_000);
-  if (price?.price) { state.btcPrice = Number(price.price); setText("btcPrice", formatUsd(state.btcPrice)); }
+  if (price?.price) { state.btcPrice = Number(price.price); setText("btcPrice", formatBtcPrice(state.btcPrice)); }
   const market = cachedRead("market-overview", 24 * 60 * 60_000);
   if (market?.quote) {
     setText("marketCap", formatCompactUsd(market.quote.market_cap)); setText("btcVolume", formatCompactUsd(market.quote.volume_24h));
