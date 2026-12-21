@@ -364,33 +364,147 @@ async function refreshMarketOverview() {
   }
 }
 async function refreshNetwork() {
+  let networkErrors = 0;
+  const cachedNetwork = cachedRead("network-data", 7 * 24 * 60 * 60_000) || {};
+  const saveNetwork = (key, id, value) => {
+    setText(id, value);
+    cachedNetwork[key] = value;
+  };
+
+  // Get the current height from mempool.space, with Blockstream as a fallback.
+  let height = null;
   try {
-    const height = Number((await fetchText(API.mempool + "/blocks/tip/height")).trim());
-    if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid block height");
-    setText("latestBlock", "#" + height.toLocaleString("en-US"));
-    const [blocks, difficulty, hashrate, fees] = await Promise.all([
-      fetchJson(API.mempool + "/v1/blocks/" + height),
-      fetchJson(API.mempool + "/v1/difficulty-adjustment"),
-      fetchJson(API.mempool + "/v1/mining/hashrate/1w"),
-      fetchJson(API.mempool + "/v1/fees/recommended")
-    ]);
-    if (Array.isArray(blocks) && blocks.length > 1) {
-      const ts = blocks.map(b => Number(b.timestamp)).filter(Number.isFinite).sort((a,b) => b-a), intervals = [];
-      for (let i=0;i<ts.length-1;i++) { const d=ts[i]-ts[i+1]; if(d>0&&d<3600) intervals.push(d); }
-      if (intervals.length) setText("avgBlockTime", formatDuration(intervals.reduce((a,b)=>a+b,0)/intervals.length));
+    const rawHeight = await fetchText(API.mempool + "/blocks/tip/height");
+    height = Number(rawHeight.trim());
+    if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid mempool.space block height");
+  } catch (primaryError) {
+    console.warn("mempool.space block height failed; trying Blockstream:", primaryError);
+    try {
+      const rawHeight = await fetchText("https://blockstream.info/api/blocks/tip/height");
+      height = Number(rawHeight.trim());
+      if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid Blockstream block height");
+    } catch (fallbackError) {
+      console.error("Bitcoin block height unavailable from both providers:", fallbackError);
+      networkErrors++;
     }
-    if (Number.isFinite(Number(difficulty.difficultyChange))) setText("difficultyChange", formatPercent(difficulty.difficultyChange));
-    if (Number.isFinite(Number(difficulty.remainingBlocks))) setText("blocksRemaining", Number(difficulty.remainingBlocks).toLocaleString("en-US"));
-    if (Number.isFinite(Number(hashrate.currentHashrate))) setText("networkHashrate", (Number(hashrate.currentHashrate)/1e18).toFixed(1) + " EH/s");
-    if (Number.isFinite(Number(fees.hourFee))) setText("standardFee", Number(fees.hourFee).toFixed(1) + " sat/vB");
-    if (Number.isFinite(Number(fees.fastestFee)) && state.btcPrice) {
-      const usd = Number(fees.fastestFee) * 140 * state.btcPrice / 1e8;
-      setText("priorityFeeUsd", formatUsd(usd,2));
+  }
+
+  if (height !== null) {
+    saveNetwork("latestBlock", "latestBlock", "#" + height.toLocaleString("en-US"));
+    saveNetwork("daysToHalving", "daysToHalving",
+      Math.round(Math.max(0, 1_050_000 - height) / 144).toLocaleString("en-US") + " days");
+  } else {
+    // Keep the last known values visible when both height providers are unavailable.
+    if (cachedNetwork.latestBlock) setText("latestBlock", cachedNetwork.latestBlock);
+    if (cachedNetwork.daysToHalving) setText("daysToHalving", cachedNetwork.daysToHalving);
+  }
+
+  // Fetch each dataset independently. One failing endpoint must not block the others.
+  const blockRequest = height !== null
+    ? fetchJson(API.mempool + "/v1/blocks/" + height).catch(async primaryError => {
+        console.warn("mempool.space recent blocks failed; trying Blockstream:", primaryError);
+        return await fetchJson("https://blockstream.info/api/blocks/" + height);
+      })
+    : Promise.reject(new Error("Block height unavailable"));
+
+  const results = await Promise.allSettled([
+    blockRequest,
+    fetchJson(API.mempool + "/v1/difficulty-adjustment"),
+    fetchJson(API.mempool + "/v1/mining/hashrate/1w"),
+    fetchJson(API.mempool + "/v1/fees/recommended")
+  ]);
+
+  const [blocksResult, difficultyResult, hashrateResult, feesResult] = results;
+
+  // Average time between the most recent blocks.
+  if (blocksResult.status === "fulfilled" && Array.isArray(blocksResult.value)) {
+    const timestamps = blocksResult.value
+      .map(block => Number(block.timestamp))
+      .filter(Number.isFinite)
+      .sort((a, b) => b - a);
+    const intervals = [];
+    for (let i = 0; i < timestamps.length - 1; i++) {
+      const seconds = timestamps[i] - timestamps[i + 1];
+      if (seconds > 0 && seconds < 3600) intervals.push(seconds);
     }
-    const blocksToHalving = Math.max(0, 1_050_000 - height);
-    setText("daysToHalving", Math.round(blocksToHalving / 144).toLocaleString("en-US") + " days");
-    reportSource("Bitcoin network", true); markUpdated();
-  } catch (error) { console.error("Mempool network:", error); reportSource("Bitcoin network", false); }
+    if (intervals.length) {
+      const average = intervals.reduce((sum, seconds) => sum + seconds, 0) / intervals.length;
+      saveNetwork("avgBlockTime", "avgBlockTime", formatDuration(average));
+    } else {
+      networkErrors++;
+      if (cachedNetwork.avgBlockTime) setText("avgBlockTime", cachedNetwork.avgBlockTime);
+    }
+  } else {
+    networkErrors++;
+    console.error("Recent blocks endpoint failed:", blocksResult.reason);
+    if (cachedNetwork.avgBlockTime) setText("avgBlockTime", cachedNetwork.avgBlockTime);
+  }
+
+  // Difficulty adjustment information.
+  if (difficultyResult.status === "fulfilled") {
+    const difficulty = difficultyResult.value;
+    if (Number.isFinite(Number(difficulty.difficultyChange))) {
+      saveNetwork("difficultyChange", "difficultyChange", formatPercent(difficulty.difficultyChange));
+    } else {
+      networkErrors++;
+    }
+    if (Number.isFinite(Number(difficulty.remainingBlocks))) {
+      saveNetwork("blocksRemaining", "blocksRemaining",
+        Number(difficulty.remainingBlocks).toLocaleString("en-US"));
+    } else {
+      networkErrors++;
+    }
+  } else {
+    networkErrors++;
+    console.error("Difficulty endpoint failed:", difficultyResult.reason);
+    if (cachedNetwork.difficultyChange) setText("difficultyChange", cachedNetwork.difficultyChange);
+    if (cachedNetwork.blocksRemaining) setText("blocksRemaining", cachedNetwork.blocksRemaining);
+  }
+
+  // Network-wide hashrate.
+  if (hashrateResult.status === "fulfilled") {
+    const hashrate = Number(hashrateResult.value.currentHashrate);
+    if (Number.isFinite(hashrate) && hashrate > 0) {
+      saveNetwork("networkHashrate", "networkHashrate", (hashrate / 1e18).toFixed(1) + " EH/s");
+    } else {
+      networkErrors++;
+      if (cachedNetwork.networkHashrate) setText("networkHashrate", cachedNetwork.networkHashrate);
+      console.warn("Hashrate response did not contain currentHashrate:", hashrateResult.value);
+    }
+  } else {
+    networkErrors++;
+    console.error("Hashrate endpoint failed:", hashrateResult.reason);
+    if (cachedNetwork.networkHashrate) setText("networkHashrate", cachedNetwork.networkHashrate);
+  }
+
+  // Fee estimates and USD equivalent for a typical 140-vbyte transaction.
+  if (feesResult.status === "fulfilled") {
+    const fees = feesResult.value;
+    if (Number.isFinite(Number(fees.hourFee))) {
+      saveNetwork("standardFee", "standardFee", Number(fees.hourFee).toFixed(1) + " sat/vB");
+    } else {
+      networkErrors++;
+    }
+
+    const fastestFee = Number(fees.fastestFee);
+    const btcPrice = Number(state.btcPrice || cachedRead("btc-price", 24 * 60 * 60_000)?.price);
+    if (Number.isFinite(fastestFee) && Number.isFinite(btcPrice) && btcPrice > 0) {
+      const usd = fastestFee * 140 * btcPrice / 1e8;
+      saveNetwork("priorityFeeUsd", "priorityFeeUsd", formatUsd(usd, 2));
+    } else {
+      networkErrors++;
+      if (cachedNetwork.priorityFeeUsd) setText("priorityFeeUsd", cachedNetwork.priorityFeeUsd);
+    }
+  } else {
+    networkErrors++;
+    console.error("Recommended fees endpoint failed:", feesResult.reason);
+    if (cachedNetwork.standardFee) setText("standardFee", cachedNetwork.standardFee);
+    if (cachedNetwork.priorityFeeUsd) setText("priorityFeeUsd", cachedNetwork.priorityFeeUsd);
+  }
+
+  cachedWrite("network-data", cachedNetwork);
+  reportSource("Bitcoin network", networkErrors === 0);
+  markUpdated();
 }
 async function refreshFearGreed() {
   try {
@@ -452,6 +566,12 @@ function loadWarmCache() {
   if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
   const hourly = cachedRead("hourly-candles", 24 * 60 * 60_000);
   if (hourly?.length > 1) state.hourlyCandles = hourly;
+  const network = cachedRead("network-data", 7 * 24 * 60 * 60_000);
+  if (network) {
+    for (const [key, value] of Object.entries(network)) {
+      if (typeof value === "string" && $(key)) setText(key, value);
+    }
+  }
 }
 function initialize() {
   loadWarmCache();
