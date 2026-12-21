@@ -120,7 +120,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
    <div class="metric"><div class="metric-label">MAYER MULTIPLE</div><div class="metric-value" id="mayerMultiple">--</div><div class="metric-note">BTC price / 200D SMA</div></div>
    <div class="metric"><div class="metric-label">MARKET CAP</div><div class="metric-value" id="marketCap">--</div><div class="metric-note">Aggregated BTC valuation</div></div>
    <div class="metric"><div class="metric-label">BTC DOMINANCE</div><div class="metric-value" id="btcDominance">--</div><div class="metric-note">Share of crypto market</div></div>
-   <div class="metric"><div class="metric-label">24H VOLUME</div><div class="metric-value" id="btcVolume">--</div><div class="metric-note">Aggregated spot volume</div></div>
+   <div class="metric"><div class="metric-label">SMA · 50 DAYS</div><div class="metric-value" id="sma50">--</div><div class="metric-note" id="sma50Note">50 daily closes</div></div>
    <div class="metric"><div class="metric-label">ATH DRAWDOWN</div><div class="metric-value" id="athDrawdown">--</div><div class="metric-note">Distance from all-time high</div></div>
   </div>
  </section>
@@ -494,11 +494,33 @@ async function loadSixHourlyCandles() {
 }
 
 function renderMovingAverages() {
-  if (state.dailyCandles.length < 200) return;
-  const closes = state.dailyCandles.slice(-200).map(c => c.close);
-  const sma = closes.reduce((sum, value) => sum + value, 0) / closes.length;
-  setText("sma200", formatUsd(sma, 0)); setText("smaNote", "200 daily closes · Coinbase");
-  setText("mayerMultiple", state.btcPrice && sma > 0 ? (state.btcPrice / sma).toFixed(2) : "--");
+  const dailyCloses = state.dailyCandles
+    .map(candle => Number(candle.close))
+    .filter(value => Number.isFinite(value) && value > 0);
+
+  if (dailyCloses.length >= 50) {
+    const last50 = dailyCloses.slice(-50);
+    const sma50 = last50.reduce((sum, value) => sum + value, 0) / last50.length;
+    setText("sma50", formatUsd(sma50, 0));
+    setText("sma50Note", "50 daily closes · Coinbase");
+  } else {
+    setText("sma50", "--");
+    setText("sma50Note", "Insufficient daily history");
+  }
+
+  if (dailyCloses.length >= 200) {
+    const last200 = dailyCloses.slice(-200);
+    const sma200 = last200.reduce((sum, value) => sum + value, 0) / last200.length;
+    setText("sma200", formatUsd(sma200, 0));
+    setText("smaNote", "200 daily closes · Coinbase");
+    setText("mayerMultiple", state.btcPrice && sma200 > 0
+      ? (state.btcPrice / sma200).toFixed(2)
+      : "--");
+  } else {
+    setText("sma200", "--");
+    setText("smaNote", "Insufficient daily history");
+    setText("mayerMultiple", "--");
+  }
 }
 
 function applyCoinbaseTicker(ticker) {
