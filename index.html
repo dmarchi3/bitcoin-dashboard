@@ -501,8 +501,8 @@ const API = {
   fearGreed: "https://api.alternative.me/fng/?limit=1&format=json",
   gold: "https://api.gold-api.com/price/XAU",
   usdBrl: "https://api.frankfurter.dev/v2/rate/usd/brl",
-  brentSpot: "https://api.agentdatahub.de/api/v1/call/crude-oil-spot-prices?grade=brent&compact=1",
-  us10y: "https://api.agentdatahub.de/api/v1/call/us-treasury-yield-curve?maturity=10Y&compact=1"
+  brentSpot: "https://api.agentdatahub.de/api/v1/series/f.crude-oil-spot-prices.brent",
+  us10y: "https://api.agentdatahub.de/api/v1/series/f.us-treasury-yield-curve.10Y"
 };
 const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
@@ -1263,30 +1263,40 @@ async function refreshMacroReferences() {
     }
   }
 
-  // EIA Brent is an official daily spot-price series, not an intraday futures quote.
+  // EIA Brent is an official daily physical spot-price series, not an intraday futures quote.
   if (brentResult.status === "fulfilled") {
     const response = brentResult.value;
-    const latest = response?.data?.latest;
+    const latest = response?.latest;
     const value = Number(latest?.value);
-    const observationDate = latest?.period || response?.as_of;
+    const observationDate = latest?.period;
 
     if (Number.isFinite(value) && value > 0 && observationDate) {
       setText("brentSpotValue", formatUsd(value, 2));
       setText("brentSpotDate", "EIA daily · " + observationDate);
       cachedWrite("brent-spot", { value, date: observationDate });
     } else {
-      throw new Error("Brent response did not include a valid dated observation");
+      console.warn("Brent API returned no valid dated observation:", response);
+      const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
+      if (old?.value) {
+        setText("brentSpotValue", formatUsd(old.value, 2));
+        setText("brentSpotDate", "EIA daily · " + (old.date || "cached observation") + " · cached");
+      }
     }
   } else {
-    console.warn("Brent Spot reference unavailable:", brentResult.reason);
+    console.warn("Brent daily series unavailable:", brentResult.reason);
+    const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
+    if (old?.value) {
+      setText("brentSpotValue", formatUsd(old.value, 2));
+      setText("brentSpotDate", "EIA daily · " + (old.date || "cached observation") + " · cached");
+    }
   }
 
   // The U.S. Treasury publishes the 10-year par yield once per business day.
   if (treasuryResult.status === "fulfilled") {
     const response = treasuryResult.value;
-    const latest = response?.data?.latest;
+    const latest = response?.latest;
     const value = Number(latest?.value);
-    const observationDate = latest?.period || response?.as_of;
+    const observationDate = latest?.period;
 
     if (Number.isFinite(value) && value > 0 && observationDate) {
       setText("us10yValue", value.toFixed(2) + "%");
@@ -1303,7 +1313,7 @@ async function refreshMacroReferences() {
       reportSource("US 10Y Treasury", false);
     }
   } else {
-    console.error("U.S. Treasury yield API unavailable:", treasuryResult.reason);
+    console.error("U.S. Treasury daily series unavailable:", treasuryResult.reason);
     const old = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
     if (old?.value) {
       setText("us10yValue", Number(old.value).toFixed(2) + "%");
