@@ -369,7 +369,7 @@ async function refreshNetwork() {
     if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid block height");
     setText("latestBlock", "#" + height.toLocaleString("en-US"));
     const [blocks, difficulty, hashrate, fees] = await Promise.all([
-      fetchJson(API.mempool + "/v1/blocks"),
+      fetchJson(API.mempool + "/v1/blocks/" + height),
       fetchJson(API.mempool + "/v1/difficulty-adjustment"),
       fetchJson(API.mempool + "/v1/mining/hashrate/1w"),
       fetchJson(API.mempool + "/v1/fees/recommended")
