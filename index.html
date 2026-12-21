@@ -173,7 +173,18 @@ const REFRESH = {
   network: 2 * 60_000, gold: 30_000,
   sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000
 };
-const state = { btcPrice: null, dailyCandles: [], hourlyCandles: [], currentPeriod: "1M", sourceFailures: new Set() };
+const state = {
+  btcPrice: null,
+  dailyCandles: [],
+  hourlyCandles: [],
+  currentPeriod: "1M",
+  sourceFailures: new Set(),
+  btcSocket: null,
+  btcSocketConnected: false,
+  btcSocketLastMessage: 0,
+  btcSocketRetryTimer: null,
+  btcSocketRetryDelay: 3000
+};
 const $ = id => document.getElementById(id);
 
 function cachedRead(key, maxAge) {
@@ -311,22 +322,147 @@ function renderMovingAverages() {
   setText("mayerMultiple", state.btcPrice && sma > 0 ? (state.btcPrice / sma).toFixed(2) : "--");
 }
 
+function applyCoinbaseTicker(ticker) {
+  const price = Number(ticker.price);
+  if (!Number.isFinite(price) || price <= 0) return;
+
+  state.btcPrice = price;
+  setText("btcPrice", formatUsd(price));
+
+  const high = Number(ticker.high_24h);
+  const low = Number(ticker.low_24h);
+  const open = Number(ticker.open_24h);
+
+  if (Number.isFinite(high) && high > 0) setText("btcHigh", formatUsd(high, 0));
+  if (Number.isFinite(low) && low > 0) setText("btcLow", formatUsd(low, 0));
+
+  if (Number.isFinite(open) && open > 0) {
+    const change = (price / open - 1) * 100;
+    const el = $("btcChange");
+    if (el) {
+      el.textContent = (change >= 0 ? "▲ " : "▼ ") + formatPercent(change) + "  in the last 24 hours";
+      el.style.color = change >= 0 ? "var(--green)" : "var(--red)";
+    }
+  }
+
+  cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
+  renderMovingAverages();
+
+  const gold = Number(cachedRead("gold-price", 30 * 60_000)?.price);
+  if (gold > 0) setText("btcGoldRatio", (price / gold).toFixed(2));
+
+  reportSource("BTC price", true);
+  markUpdated();
+}
+
 async function refreshTicker() {
   try {
     const ticker = await fetchJson(API.coinbase + "/products/BTC-USD/ticker");
-    const price = Number(ticker.price); if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid BTC ticker price");
-    state.btcPrice = price; setText("btcPrice", formatUsd(price));
-    cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
-    renderMovingAverages();
-    const gold = Number(cachedRead("gold-price", 30 * 60_000)?.price);
-    if (gold > 0) setText("btcGoldRatio", (price / gold).toFixed(2));
-    reportSource("BTC price", true); markUpdated();
+
+    // If a newer WebSocket update arrived while REST was in flight, keep the streamed price.
+    if (state.btcSocketConnected && Date.now() - state.btcSocketLastMessage < 15000) return;
+
+    const price = Number(ticker.price);
+    if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid BTC ticker price");
+    applyCoinbaseTicker({
+      price,
+      high_24h: ticker.high,
+      low_24h: ticker.low,
+      open_24h: Number(ticker.price) / (1 + Number(ticker.price) / Number(ticker.price) * 0),
+      time: ticker.time
+    });
+    // REST stats supply the actual 24-hour open price and update the percentage calculation.
   } catch (error) {
-    console.error("BTC ticker:", error);
+    console.error("BTC REST ticker:", error);
     const old = cachedRead("btc-price", 24 * 60 * 60_000);
-    if (old?.price) { state.btcPrice = old.price; setText("btcPrice", formatUsd(old.price)); }
-    reportSource("BTC price", false);
+    if (old?.price && !state.btcPrice) {
+      state.btcPrice = old.price;
+      setText("btcPrice", formatUsd(old.price));
+    }
+    if (!state.btcSocketConnected || Date.now() - state.btcSocketLastMessage > 15000) {
+      reportSource("BTC price", false);
+    }
   }
+}
+
+function scheduleCoinbaseReconnect() {
+  if (state.btcSocketRetryTimer) return;
+
+  const delay = state.btcSocketRetryDelay;
+  state.btcSocketRetryDelay = Math.min(delay * 2, 30000);
+  state.btcSocketRetryTimer = setTimeout(() => {
+    state.btcSocketRetryTimer = null;
+    connectCoinbaseTicker();
+  }, delay);
+}
+
+function connectCoinbaseTicker() {
+  if (typeof WebSocket === "undefined") {
+    console.warn("WebSocket is not available; Coinbase REST polling remains active.");
+    return;
+  }
+
+  if (state.btcSocket &&
+      (state.btcSocket.readyState === WebSocket.CONNECTING ||
+       state.btcSocket.readyState === WebSocket.OPEN)) return;
+
+  let socket;
+  try {
+    socket = new WebSocket("wss://ws-feed.exchange.coinbase.com");
+  } catch (error) {
+    console.error("Could not open Coinbase WebSocket:", error);
+    scheduleCoinbaseReconnect();
+    return;
+  }
+
+  state.btcSocket = socket;
+
+  socket.addEventListener("open", () => {
+    if (state.btcSocket !== socket) return;
+    socket.send(JSON.stringify({
+      type: "subscribe",
+      product_ids: ["BTC-USD"],
+      channels: ["ticker_batch", "heartbeat"]
+    }));
+  });
+
+  socket.addEventListener("message", event => {
+    if (state.btcSocket !== socket) return;
+
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch (error) {
+      console.warn("Invalid Coinbase WebSocket message:", error);
+      return;
+    }
+
+    // Heartbeats prove the socket is alive even when no new BTC trade occurs.
+    state.btcSocketLastMessage = Date.now();
+
+    if (message.type === "ticker" && message.product_id === "BTC-USD") {
+      state.btcSocketConnected = true;
+      state.btcSocketRetryDelay = 3000;
+      applyCoinbaseTicker(message);
+    } else if (message.type === "subscriptions") {
+      console.info("Coinbase BTC-USD ticker subscription confirmed.");
+    } else if (message.type === "error") {
+      console.error("Coinbase WebSocket subscription error:", message);
+    }
+  });
+
+  socket.addEventListener("error", event => {
+    console.warn("Coinbase WebSocket reported an error:", event);
+  });
+
+  socket.addEventListener("close", () => {
+    if (state.btcSocket !== socket) return;
+    state.btcSocket = null;
+    state.btcSocketConnected = false;
+    state.btcSocketLastMessage = 0;
+    refreshTicker();
+    scheduleCoinbaseReconnect();
+  });
 }
 async function refreshStats() {
   try {
@@ -576,8 +712,23 @@ function loadWarmCache() {
 function initialize() {
   loadWarmCache();
   document.querySelectorAll(".periods button").forEach(b => b.addEventListener("click", () => selectPeriod(b.textContent.trim())));
-  loadHistory(); refreshTicker(); refreshStats(); refreshMarketOverview(); refreshNetwork(); refreshFearGreed(); refreshGold();
-  setInterval(refreshTicker, REFRESH.ticker);
+
+  // Start the public Coinbase WebSocket stream; REST remains the fallback.
+  connectCoinbaseTicker();
+  loadHistory();
+  refreshTicker();
+  refreshStats();
+  refreshMarketOverview();
+  refreshNetwork();
+  refreshFearGreed();
+  refreshGold();
+
+  setInterval(() => {
+    if (!state.btcSocketConnected || Date.now() - state.btcSocketLastMessage > 15000) {
+      refreshTicker();
+    }
+  }, REFRESH.ticker);
+
   setInterval(refreshStats, REFRESH.stats);
   setInterval(refreshMarketOverview, REFRESH.market);
   setInterval(refreshNetwork, REFRESH.network);
