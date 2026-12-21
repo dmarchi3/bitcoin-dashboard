@@ -176,27 +176,19 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   padding:10px 15px;
   text-align:center;
 }
-.fear-inline-title{
-  color:#ffffff;
+.fear-inline-title,
+.fear-inline .sentiment-number,
+.fear-inline-classification,
+.fear-inline .sentiment-category{
+  font-family:inherit;
   font-size:13px;
   font-weight:800;
-}
-.fear-inline .sentiment-number{
-  font-size:clamp(21px,2.2vw,27px);
-  line-height:1;
-  letter-spacing:-.5px;
+  letter-spacing:0;
+  line-height:1.2;
   text-shadow:none;
 }
-.fear-inline-classification{
-  color:var(--text);
-  font-size:12px;
-  font-weight:700;
-}
-.fear-inline .sentiment-category{
-  font-size:12px;
-  letter-spacing:0;
-  font-weight:700;
-}
+.fear-inline-title{color:#ffffff}
+.fear-inline-classification{color:var(--text)}
 @media(max-width:850px){
   .quad-four.clean-market{min-height:250px;grid-template-rows:minmax(0,1fr) auto}
   .quad-four.clean-market .market-tile{min-height:0}
