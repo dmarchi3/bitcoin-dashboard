@@ -207,6 +207,100 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   .macro-value{font-size:15px}
 }
 
+
+/* Quadrant 04 layout: [Gold Price] [Macro quotes] / [Fear & Greed full width] */
+.quad-four.clean-market{
+  display:grid;
+  grid-template-columns:minmax(0,0.88fr) minmax(0,1.12fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:10px;
+  flex:1;
+  min-height:0;
+}
+.quad-four.clean-market .gold-tile{
+  grid-column:1;
+  grid-row:1;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:10px;
+  min-height:0;
+  padding:15px 12px;
+}
+.quad-four.clean-market .gold-tile .sub-title{
+  margin:0;
+  color:#ffffff;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:1px;
+}
+.quad-four.clean-market .gold-tile .gold-price{
+  font-size:clamp(23px,2.5vw,32px);
+}
+.quad-four.clean-market .gold-tile .gold-symbol{
+  margin-top:0;
+}
+.quad-four.clean-market .macro-tile{
+  grid-column:2;
+  grid-row:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:0;
+  padding:8px 12px;
+  gap:0;
+}
+.quad-four.clean-market .macro-row{
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px;
+  padding:9px 0;
+}
+.quad-four.clean-market .macro-label{
+  font-size:10px;
+}
+.quad-four.clean-market .macro-value{
+  font-size:clamp(13px,1.45vw,18px);
+}
+.quad-four.clean-market .macro-date{
+  grid-column:1/-1;
+  text-align:right;
+  font-size:8px;
+  margin-top:-4px;
+}
+.quad-four.clean-market .fear-inline{
+  grid-column:1/-1;
+  grid-row:2;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:64px;
+  padding:10px 15px;
+  text-align:center;
+}
+@media(max-width:850px){
+  .quad-four.clean-market{
+    min-height:250px;
+    grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);
+    grid-template-rows:minmax(0,1fr) auto;
+  }
+  .quad-four.clean-market .gold-tile,
+  .quad-four.clean-market .macro-tile{min-height:0}
+  .quad-four.clean-market .gold-tile .gold-price{font-size:clamp(19px,5vw,27px)}
+  .quad-four.clean-market .macro-tile{padding:7px 8px}
+  .quad-four.clean-market .macro-row{
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:4px;
+    padding:9px 0;
+  }
+  .quad-four.clean-market .macro-label{font-size:8px;letter-spacing:.35px}
+  .quad-four.clean-market .macro-value{font-size:12px}
+  .quad-four.clean-market .macro-date{display:none}
+  .quad-four.clean-market .fear-inline{min-height:62px}
+}
+
 </style>
 </head>
 <body>
@@ -248,8 +342,12 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">04</span>MARKET SENTIMENT &amp; GOLD</div><span class="tag">ALTERNATIVE ASSETS</span></div>
   <div class="quad-four clean-market">
+   <div class="market-tile gold-tile">
+    <div class="sub-title">GOLD PRICE USD</div>
+    <div class="gold-price" id="goldPrice">--</div>
+    <div class="gold-symbol">USD / TROY OUNCE</div>
+   </div>
    <div class="market-tile macro-tile">
-    <div class="macro-heading">MARKET REFERENCES</div>
     <div class="macro-row">
      <span class="macro-label">USD / BRL</span>
      <span class="macro-value" id="usdBrlValue">--</span>
@@ -261,7 +359,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
      <span class="macro-date" id="brentSpotDate">--</span>
     </div>
     <div class="macro-row">
-     <span class="macro-label">BTC / GOLD (OZ)</span>
+     <span class="macro-label">BTC / XAU (OZ)</span>
      <span class="macro-value macro-value-with-unit"><span id="btcGoldRatio">--</span><span class="macro-unit">oz</span></span>
      <span class="macro-date">Gold ounces per BTC</span>
     </div>
