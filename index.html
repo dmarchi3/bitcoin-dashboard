@@ -224,8 +224,6 @@ function formatBtcPrice(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return "--";
   return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "USD",
     maximumFractionDigits: 0
   }).format(n);
 }
