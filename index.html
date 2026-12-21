@@ -426,7 +426,7 @@ function connectCoinbaseTicker() {
     socket.send(JSON.stringify({
       type: "subscribe",
       product_ids: ["BTC-USD"],
-      channels: ["ticker_batch", "heartbeat"]
+      channels: ["ticker", "heartbeat"]
     }));
   });
 
