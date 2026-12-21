@@ -17,7 +17,7 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 .brand{font-size:21px;font-weight:800;letter-spacing:.5px}.brand b{color:var(--orange)}
 .subtitle{color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:5px}
 .header-right{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:11px}
-.live-dot{color:var(--green);font-weight:700}
+.live-dot{color:var(--green);font-weight:700}.live-dot.partial{color:var(--orange)}.live-dot.offline{color:var(--red)}.header-right #lastUpdated{font-size:10px;color:var(--muted)}footer a{color:#8ea6bd;text-decoration:none}footer a:hover{color:var(--text);text-decoration:underline}
 .dashboard{height:calc(100vh - 112px);min-height:570px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:13px}
 .panel{position:relative;min-width:0;min-height:0;background:linear-gradient(145deg,#152231 0%,#111b27 100%);border:1px solid var(--line);border-radius:11px;padding:15px 17px;box-shadow:0 7px 22px #00000018;display:flex;flex-direction:column}
 .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex:0 0 auto}
@@ -102,49 +102,49 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
 <body>
 <header>
  <div><div class="brand">₿ BITCOIN <b>DASHBOARD</b></div><div class="subtitle">MARKET &amp; NETWORK MONITOR</div></div>
- <div class="header-right"><span>BTC / USD</span><span class="live-dot">● DEMO DATA</span></div>
+ <div class="header-right"><span>BTC / USD</span><span class="live-dot" id="connectionStatus">● CONNECTING</span><span id="lastUpdated">--:--:--</span></div>
 </header>
 <main class="dashboard">
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">01</span>BITCOIN PRICE</div><span class="tag">BTC / USD</span></div>
-  <div class="price-row"><div><div class="price">$89,450.00</div><div class="price-change">▲ 2.34% <span style="color:var(--muted);font-weight:400">in the last 24 hours</span></div></div><div class="price-meta"><span>HIGH <b style="color:var(--text)">$90,200</b></span><span>LOW <b style="color:var(--text)">$87,100</b></span></div></div>
+  <div class="price-row"><div><div class="price" id="btcPrice">Loading...</div><div class="price-change" id="btcChange">Connecting to market data...</div></div><div class="price-meta"><span>HIGH <b id="btcHigh" style="color:var(--text)">--</b></span><span>LOW <b id="btcLow" style="color:var(--text)">--</b></span></div></div>
   <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
   <div class="periods"><button>1D</button><button>1W</button><button class="active">1M</button><button>1Y</button><button>ALL</button></div>
  </section>
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">02</span>MARKET INDICATORS</div><span class="tag">VALUATION</span></div>
   <div class="indicators">
-   <div class="metric"><div class="metric-label">SMA · 200 DAYS</div><div class="metric-value">$76,200</div><div class="metric-note">+17.39% vs. SMA</div></div>
-   <div class="metric"><div class="metric-label">MAYER MULTIPLE</div><div class="metric-value">1.17</div><div class="metric-note">Price / 200D SMA</div></div>
-   <div class="metric"><div class="metric-label">MARKET CAP</div><div class="metric-value">$1.78 T</div><div class="metric-note">BTC total valuation</div></div>
-   <div class="metric"><div class="metric-label">BTC DOMINANCE</div><div class="metric-value">58.4%</div><div class="metric-note">Share of crypto market</div></div>
-   <div class="metric"><div class="metric-label">REALIZED PRICE</div><div class="metric-value">$48,500</div><div class="metric-note">+84.4% vs. realized</div></div>
-   <div class="metric"><div class="metric-label">MVRV RATIO</div><div class="metric-value">1.84</div><div class="metric-note">Market / realized cap</div></div>
+   <div class="metric"><div class="metric-label">SMA · 200 DAYS</div><div class="metric-value" id="sma200">--</div><div class="metric-note" id="smaNote">200 daily closes</div></div>
+   <div class="metric"><div class="metric-label">MAYER MULTIPLE</div><div class="metric-value" id="mayerMultiple">--</div><div class="metric-note">BTC price / 200D SMA</div></div>
+   <div class="metric"><div class="metric-label">MARKET CAP</div><div class="metric-value" id="marketCap">--</div><div class="metric-note">Aggregated BTC valuation</div></div>
+   <div class="metric"><div class="metric-label">BTC DOMINANCE</div><div class="metric-value" id="btcDominance">--</div><div class="metric-note">Share of crypto market</div></div>
+   <div class="metric"><div class="metric-label">24H VOLUME</div><div class="metric-value" id="btcVolume">--</div><div class="metric-note">Aggregated spot volume</div></div>
+   <div class="metric"><div class="metric-label">ATH DRAWDOWN</div><div class="metric-value" id="athDrawdown">--</div><div class="metric-note">Distance from all-time high</div></div>
   </div>
  </section>
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">03</span>BITCOIN NETWORK</div><span class="tag">ON-CHAIN / MINING</span></div>
   <table class="network-table">
-   <tr><td>Latest block</td><td>#927,450</td></tr>
-   <tr><td>Average block time</td><td>9m 52s</td></tr>
-   <tr><td>Next difficulty adjustment</td><td style="color:var(--green)">+2.10%</td></tr>
-   <tr><td>Blocks remaining</td><td>1,050</td></tr>
-   <tr><td>Network hashrate</td><td>850 EH/s</td></tr>
-   <tr><td>Average transaction fee</td><td>12 sat/vB</td></tr>
-   <tr><td>Priority transaction fee (USD)</td><td>$1.85</td></tr>
-   <tr><td>Days to next halving</td><td>≈ 851 days</td></tr>
+   <tr><td>Latest block</td><td id="latestBlock">--</td></tr>
+   <tr><td>Average block time</td><td id="avgBlockTime">--</td></tr>
+   <tr><td>Next difficulty adjustment</td><td id="difficultyChange" style="color:var(--green)">--</td></tr>
+   <tr><td>Blocks remaining</td><td id="blocksRemaining">--</td></tr>
+   <tr><td>Network hashrate</td><td id="networkHashrate">--</td></tr>
+   <tr><td>Recommended fee (1h)</td><td id="standardFee">--</td></tr>
+   <tr><td>Priority transaction fee (USD)</td><td id="priorityFeeUsd">--</td></tr>
+   <tr><td>Days to next halving</td><td id="daysToHalving">--</td></tr>
   </table>
  </section>
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">04</span>MARKET SENTIMENT &amp; GOLD</div><span class="tag">ALTERNATIVE ASSETS</span></div>
   <div class="quad-four clean-market">
    <div class="market-tile fear-tile">
-    <div class="sentiment-number">72</div>
-    <div class="sentiment-category">GREED</div>
+    <div class="sentiment-number" id="fearGreedValue">--</div>
+    <div class="sentiment-category" id="fearGreedLabel">LOADING</div>
    </div>
    <div class="market-tile gold-tile">
     <div class="sub-title">GOLD PRICE</div>
-    <div class="gold-price">$4,320.50</div>
+    <div class="gold-price" id="goldPrice">--</div>
     <div class="gold-symbol">USD / TROY OUNCE</div>
    </div>
    <div class="market-tile ratio-tile">
@@ -152,35 +152,312 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
      <div class="sub-title">BTC / GOLD (OZ)</div>
      <div class="ratio-caption">Gold ounces equivalent to 1 BTC</div>
     </div>
-    <div class="ratio-value">20.70 <span>oz</span></div>
+    <div class="ratio-value"><span id="btcGoldRatio">--</span> <span>oz</span></div>
    </div>
   </div>
  </section>
 </main>
-<footer>BITCOIN DASHBOARD · DEMONSTRATION VERSION — ALL VALUES ARE SIMULATED</footer>
+<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://alyawmgold.com/" target="_blank" rel="noopener">ALYAWMGOLD</a> · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
 <script>
-function drawChart(id,data,color,min,max){
- const canvas=document.getElementById(id),ctx=canvas.getContext("2d");
- function render(){
-  const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-  if(!r.width||!r.height)return;
-  canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const w=r.width,h=r.height,pad=7,range=max-min;
-  ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle="#29394b";ctx.lineWidth=1;
-  for(let i=0;i<4;i++){const y=pad+i*(h-2*pad)/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
-  const pts=data.map((v,i)=>({x:pad+i*(w-2*pad)/(data.length-1),y:h-pad-(v-min)/range*(h-2*pad)}));
-  ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));
-  ctx.lineTo(pts[pts.length-1].x,h-pad);ctx.lineTo(pts[0].x,h-pad);ctx.closePath();
-  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,color+"35");grad.addColorStop(1,color+"00");ctx.fillStyle=grad;ctx.fill();
-  ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
- }
- render();new ResizeObserver(render).observe(canvas);
-}
-drawChart("priceChart",[72000,73500,71000,74500,76000,75000,78000,77000,79500,81000,79000,82500,84000,82000,85000,83500,87000,86000,88000,89500,87500,89000,91000,89450],"#f7931a",68000,93000);
+"use strict";
 
-document.querySelectorAll(".periods button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".periods button").forEach(x=>x.classList.remove("active"));b.classList.add("active")}));
+const API = {
+  coinbase: "https://api.exchange.coinbase.com",
+  coinpaprika: "https://api.coinpaprika.com/v1",
+  mempool: "https://mempool.space/api",
+  fearGreed: "https://api.alternative.me/fng/?limit=1&format=json",
+  gold: "https://alyawmgold.com/api/v1/spot/latest?country=USD"
+};
+const REFRESH = {
+  ticker: 30_000, stats: 60_000, market: 10 * 60_000,
+  network: 2 * 60_000, gold: 5 * 60_000,
+  sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000
+};
+const state = { btcPrice: null, dailyCandles: [], hourlyCandles: [], currentPeriod: "1M", sourceFailures: new Set() };
+const $ = id => document.getElementById(id);
+
+function cachedRead(key, maxAge) {
+  try {
+    const item = JSON.parse(localStorage.getItem("btc-dashboard:" + key) || "null");
+    return item && Date.now() - item.savedAt <= maxAge ? item.data : null;
+  } catch (_) { return null; }
+}
+function cachedWrite(key, data) {
+  try { localStorage.setItem("btc-dashboard:" + key, JSON.stringify({ savedAt: Date.now(), data })); } catch (_) {}
+}
+async function fetchJson(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("HTTP " + response.status + " from " + new URL(url).host);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+async function fetchText(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status + " from " + new URL(url).host);
+    return await response.text();
+  } finally { clearTimeout(timer); }
+}
+function setText(id, value) { const el = $(id); if (el) el.textContent = value; }
+function formatUsd(value, digits = 2) {
+  const n = Number(value); if (!Number.isFinite(n)) return "--";
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+}
+function formatCompactUsd(value) {
+  const n = Number(value); if (!Number.isFinite(n)) return "--";
+  const a = Math.abs(n);
+  if (a >= 1e12) return "$" + (n / 1e12).toFixed(2) + " T";
+  if (a >= 1e9) return "$" + (n / 1e9).toFixed(2) + " B";
+  if (a >= 1e6) return "$" + (n / 1e6).toFixed(2) + " M";
+  return formatUsd(n, 0);
+}
+function formatPercent(value, digits = 2) {
+  const n = Number(value); if (!Number.isFinite(n)) return "--";
+  return (n > 0 ? "+" : "") + n.toFixed(digits) + "%";
+}
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "--";
+  const s = Math.round(seconds), mins = Math.floor(s / 60), secs = s % 60;
+  if (mins >= 60) return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
+  return mins + "m " + secs + "s";
+}
+function reportSource(name, ok) {
+  if (ok) state.sourceFailures.delete(name); else state.sourceFailures.add(name);
+  const status = $("connectionStatus"); if (!status) return;
+  if (state.sourceFailures.size === 0) { status.textContent = "● LIVE DATA"; status.className = "live-dot"; }
+  else if (state.sourceFailures.size < 5) { status.textContent = "● PARTIAL DATA"; status.className = "live-dot partial"; }
+  else { status.textContent = "● DATA OFFLINE"; status.className = "live-dot offline"; }
+}
+function markUpdated() {
+  setText("lastUpdated", "Updated " + new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date()));
+}
+
+function drawChart(values) {
+  const canvas = $("priceChart"); if (!canvas || !Array.isArray(values) || values.length < 2) return;
+  const ctx = canvas.getContext("2d");
+  function render() {
+    const rect = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (!rect.width || !rect.height) return;
+    canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height, px = 8, py = 10;
+    const min = Math.min(...values) * 0.995, max = Math.max(...values) * 1.005, range = Math.max(1, max - min);
+    ctx.clearRect(0, 0, w, h); ctx.strokeStyle = "#29394b"; ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) { const y = py + i * (h - py * 2) / 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    const points = values.map((v, i) => ({ x: px + i * (w - px * 2) / (values.length - 1), y: h - py - ((v - min) / range) * (h - py * 2) }));
+    ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.lineTo(points[points.length - 1].x, h - py); ctx.lineTo(points[0].x, h - py); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, "#f7931a35"); grad.addColorStop(1, "#f7931a00"); ctx.fillStyle = grad; ctx.fill();
+    ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = "#f7931a"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  render();
+  if (!canvas.dataset.resizeBound) { new ResizeObserver(render).observe(canvas); canvas.dataset.resizeBound = "1"; }
+}
+function renderSelectedChart() {
+  const all = state.currentPeriod === "1D" ? state.hourlyCandles : state.dailyCandles;
+  if (!all || all.length < 2) return;
+  let selected = all;
+  if (state.currentPeriod === "1W") selected = all.slice(-7);
+  if (state.currentPeriod === "1M") selected = all.slice(-30);
+  if (state.currentPeriod === "1Y") selected = all.slice(-365);
+  if (selected.length >= 2) drawChart(selected.map(c => c.close));
+}
+async function loadHistory(force = false) {
+  const cached = !force ? cachedRead("daily-candles", REFRESH.history) : null;
+  if (cached?.length > 1) {
+    state.dailyCandles = cached; renderSelectedChart(); renderMovingAverages(); reportSource("price history", true); return;
+  }
+  try {
+    const now = Date.now(), day = 86400_000, start = new Date(now - 365 * day), split = new Date(now - 65 * day), end = new Date(now);
+    const base = API.coinbase + "/products/BTC-USD/candles?granularity=86400";
+    const [older, newer] = await Promise.all([
+      fetchJson(base + "&start=" + encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(split.toISOString())),
+      fetchJson(base + "&start=" + encodeURIComponent(split.toISOString()) + "&end=" + encodeURIComponent(end.toISOString()))
+    ]);
+    const merged = [...older, ...newer].filter(r => Array.isArray(r) && r.length >= 5)
+      .map(r => ({ time: Number(r[0]), close: Number(r[4]) })).filter(r => Number.isFinite(r.time) && Number.isFinite(r.close)).sort((a,b) => a.time - b.time);
+    const unique = Array.from(new Map(merged.map(r => [r.time, r])).values());
+    if (unique.length < 200) throw new Error("Insufficient daily candle history");
+    state.dailyCandles = unique; cachedWrite("daily-candles", unique);
+    reportSource("price history", true); renderMovingAverages(); renderSelectedChart();
+  } catch (error) {
+    console.error("BTC daily history:", error); reportSource("price history", false);
+    const old = cachedRead("daily-candles", 365 * 24 * 60 * 60_000);
+    if (old?.length > 1) { state.dailyCandles = old; renderMovingAverages(); renderSelectedChart(); }
+  }
+}
+async function loadIntradayCandles() {
+  const cached = cachedRead("hourly-candles", REFRESH.history);
+  if (cached?.length > 1) { state.hourlyCandles = cached; return; }
+  try {
+    const end = new Date(), start = new Date(end.getTime() - 24 * 60 * 60_000);
+    const url = API.coinbase + "/products/BTC-USD/candles?granularity=3600&start=" + encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(end.toISOString());
+    const rows = await fetchJson(url);
+    state.hourlyCandles = rows.filter(r => Array.isArray(r) && r.length >= 5)
+      .map(r => ({ time: Number(r[0]), close: Number(r[4]) })).filter(r => Number.isFinite(r.close)).sort((a,b) => a.time - b.time);
+    cachedWrite("hourly-candles", state.hourlyCandles);
+  } catch (error) { console.error("BTC hourly candles:", error); }
+}
+function renderMovingAverages() {
+  if (state.dailyCandles.length < 200) return;
+  const closes = state.dailyCandles.slice(-200).map(c => c.close);
+  const sma = closes.reduce((sum, value) => sum + value, 0) / closes.length;
+  setText("sma200", formatUsd(sma, 0)); setText("smaNote", "200 daily closes · Coinbase");
+  setText("mayerMultiple", state.btcPrice && sma > 0 ? (state.btcPrice / sma).toFixed(2) : "--");
+}
+
+async function refreshTicker() {
+  try {
+    const ticker = await fetchJson(API.coinbase + "/products/BTC-USD/ticker");
+    const price = Number(ticker.price); if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid BTC ticker price");
+    state.btcPrice = price; setText("btcPrice", formatUsd(price));
+    cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
+    renderMovingAverages();
+    const gold = Number(cachedRead("gold-price", 30 * 60_000)?.price);
+    if (gold > 0) setText("btcGoldRatio", (price / gold).toFixed(2));
+    reportSource("BTC price", true); markUpdated();
+  } catch (error) {
+    console.error("BTC ticker:", error);
+    const old = cachedRead("btc-price", 24 * 60 * 60_000);
+    if (old?.price) { state.btcPrice = old.price; setText("btcPrice", formatUsd(old.price)); }
+    reportSource("BTC price", false);
+  }
+}
+async function refreshStats() {
+  try {
+    const stats = await fetchJson(API.coinbase + "/products/BTC-USD/stats");
+    const open = Number(stats.open), price = state.btcPrice;
+    setText("btcHigh", formatUsd(Number(stats.high), 0)); setText("btcLow", formatUsd(Number(stats.low), 0));
+    if (price > 0 && open > 0) {
+      const change = (price / open - 1) * 100, el = $("btcChange");
+      el.textContent = (change >= 0 ? "▲ " : "▼ ") + formatPercent(change) + "  in the last 24 hours";
+      el.style.color = change >= 0 ? "var(--green)" : "var(--red)";
+    }
+    reportSource("BTC 24h stats", true); markUpdated();
+  } catch (error) { console.error("BTC stats:", error); reportSource("BTC 24h stats", false); }
+}
+async function refreshMarketOverview() {
+  try {
+    const [btc, global] = await Promise.all([
+      fetchJson(API.coinpaprika + "/tickers/btc-bitcoin"), fetchJson(API.coinpaprika + "/global")
+    ]);
+    const q = btc?.quotes?.USD; if (!q) throw new Error("CoinPaprika missing USD quote");
+    setText("marketCap", formatCompactUsd(q.market_cap)); setText("btcVolume", formatCompactUsd(q.volume_24h));
+    setText("btcDominance", Number(global.bitcoin_dominance_percentage).toFixed(2) + "%");
+    setText("athDrawdown", Number.isFinite(Number(q.percent_from_price_ath)) ? formatPercent(q.percent_from_price_ath) : "--");
+    cachedWrite("market-overview", { quote: q, global });
+    reportSource("market overview", true); markUpdated();
+  } catch (error) {
+    console.error("CoinPaprika:", error);
+    const old = cachedRead("market-overview", 24 * 60 * 60_000);
+    if (old?.quote) {
+      setText("marketCap", formatCompactUsd(old.quote.market_cap)); setText("btcVolume", formatCompactUsd(old.quote.volume_24h));
+      setText("btcDominance", Number(old.global?.bitcoin_dominance_percentage).toFixed(2) + "%");
+      setText("athDrawdown", formatPercent(old.quote.percent_from_price_ath));
+    }
+    reportSource("market overview", false);
+  }
+}
+async function refreshNetwork() {
+  try {
+    const height = Number((await fetchText(API.mempool + "/blocks/tip/height")).trim());
+    if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid block height");
+    setText("latestBlock", "#" + height.toLocaleString("en-US"));
+    const [blocks, difficulty, hashrate, fees] = await Promise.all([
+      fetchJson(API.mempool + "/v1/blocks/" + height),
+      fetchJson(API.mempool + "/v1/difficulty-adjustment"),
+      fetchJson(API.mempool + "/v1/mining/hashrate/1w"),
+      fetchJson(API.mempool + "/v1/fees/recommended")
+    ]);
+    if (Array.isArray(blocks) && blocks.length > 1) {
+      const ts = blocks.map(b => Number(b.timestamp)).filter(Number.isFinite).sort((a,b) => b-a), intervals = [];
+      for (let i=0;i<ts.length-1;i++) { const d=ts[i]-ts[i+1]; if(d>0&&d<3600) intervals.push(d); }
+      if (intervals.length) setText("avgBlockTime", formatDuration(intervals.reduce((a,b)=>a+b,0)/intervals.length));
+    }
+    if (Number.isFinite(Number(difficulty.difficultyChange))) setText("difficultyChange", formatPercent(difficulty.difficultyChange));
+    if (Number.isFinite(Number(difficulty.remainingBlocks))) setText("blocksRemaining", Number(difficulty.remainingBlocks).toLocaleString("en-US"));
+    if (Number.isFinite(Number(hashrate.currentHashrate))) setText("networkHashrate", (Number(hashrate.currentHashrate)/1e18).toFixed(1) + " EH/s");
+    if (Number.isFinite(Number(fees.hourFee))) setText("standardFee", Number(fees.hourFee).toFixed(1) + " sat/vB");
+    if (Number.isFinite(Number(fees.fastestFee)) && state.btcPrice) {
+      const usd = Number(fees.fastestFee) * 140 * state.btcPrice / 1e8;
+      setText("priorityFeeUsd", formatUsd(usd,2));
+    }
+    const blocksToHalving = Math.max(0, 1_050_000 - height);
+    setText("daysToHalving", Math.round(blocksToHalving / 144).toLocaleString("en-US") + " days");
+    reportSource("Bitcoin network", true); markUpdated();
+  } catch (error) { console.error("Mempool network:", error); reportSource("Bitcoin network", false); }
+}
+async function refreshFearGreed() {
+  try {
+    const data = await fetchJson(API.fearGreed), row = data?.data?.[0], value = Number(row?.value);
+    if (!Number.isFinite(value)) throw new Error("Invalid Fear & Greed data");
+    setText("fearGreedValue", String(value)); setText("fearGreedLabel", String(row.value_classification || "").toUpperCase());
+    const color = value < 25 ? "#ef7180" : value < 50 ? "#e9a04a" : value < 75 ? "#d5c65c" : "#42cf98";
+    $("fearGreedValue").style.color = color; $("fearGreedLabel").style.color = color;
+    cachedWrite("fear-greed", { value, label: row.value_classification });
+    reportSource("Fear & Greed", true); markUpdated();
+  } catch (error) {
+    console.error("Fear & Greed:", error);
+    const old = cachedRead("fear-greed", 3 * 24 * 60 * 60_000);
+    if (old) { setText("fearGreedValue", String(old.value)); setText("fearGreedLabel", String(old.label || "").toUpperCase()); }
+    reportSource("Fear & Greed", false);
+  }
+}
+async function refreshGold() {
+  try {
+    const data = await fetchJson(API.gold), gold = data?.metals?.gold, price = Number(gold?.units?.troyOunce);
+    if (!Number.isFinite(price) || price <= 0) throw new Error("Gold quote unavailable");
+    setText("goldPrice", formatUsd(price)); cachedWrite("gold-price", { price, quoteTime: gold.quoteRecordedAtUtc, stale: gold.isQuoteStale });
+    if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / price).toFixed(2));
+    reportSource("Gold", !gold.isQuoteStale); markUpdated();
+  } catch (error) {
+    console.error("Gold quote:", error);
+    const old = cachedRead("gold-price", 24 * 60 * 60_000);
+    if (old?.price) { setText("goldPrice", formatUsd(old.price)); if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / old.price).toFixed(2)); }
+    reportSource("Gold", false);
+  }
+}
+async function selectPeriod(period) {
+  state.currentPeriod = period;
+  document.querySelectorAll(".periods button").forEach(b => b.classList.toggle("active", b.textContent.trim() === period));
+  if (period === "1D") await loadIntradayCandles();
+  renderSelectedChart();
+}
+function loadWarmCache() {
+  const price = cachedRead("btc-price", 24 * 60 * 60_000);
+  if (price?.price) { state.btcPrice = Number(price.price); setText("btcPrice", formatUsd(state.btcPrice)); }
+  const market = cachedRead("market-overview", 24 * 60 * 60_000);
+  if (market?.quote) {
+    setText("marketCap", formatCompactUsd(market.quote.market_cap)); setText("btcVolume", formatCompactUsd(market.quote.volume_24h));
+    setText("btcDominance", Number(market.global?.bitcoin_dominance_percentage).toFixed(2) + "%"); setText("athDrawdown", formatPercent(market.quote.percent_from_price_ath));
+  }
+  const sentiment = cachedRead("fear-greed", 3 * 24 * 60 * 60_000);
+  if (sentiment) { setText("fearGreedValue", String(sentiment.value)); setText("fearGreedLabel", String(sentiment.label || "").toUpperCase()); }
+  const gold = cachedRead("gold-price", 24 * 60 * 60_000);
+  if (gold?.price) setText("goldPrice", formatUsd(gold.price));
+  const daily = cachedRead("daily-candles", 365 * 24 * 60 * 60_000);
+  if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
+  const hourly = cachedRead("hourly-candles", 24 * 60 * 60_000);
+  if (hourly?.length > 1) state.hourlyCandles = hourly;
+}
+function initialize() {
+  loadWarmCache();
+  document.querySelectorAll(".periods button").forEach(b => b.addEventListener("click", () => selectPeriod(b.textContent.trim())));
+  loadHistory(); refreshTicker(); refreshStats(); refreshMarketOverview(); refreshNetwork(); refreshFearGreed(); refreshGold();
+  setInterval(refreshTicker, REFRESH.ticker);
+  setInterval(refreshStats, REFRESH.stats);
+  setInterval(refreshMarketOverview, REFRESH.market);
+  setInterval(refreshNetwork, REFRESH.network);
+  setInterval(refreshGold, REFRESH.gold);
+  setInterval(refreshFearGreed, REFRESH.sentiment);
+  setInterval(() => loadHistory(true), REFRESH.history);
+}
+initialize();
 </script>
 </body>
 </html>
