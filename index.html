@@ -157,7 +157,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   </div>
  </section>
 </main>
-<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://alyawmgold.com/" target="_blank" rel="noopener">ALYAWMGOLD</a> · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
+<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
 <script>
 "use strict";
 
@@ -166,11 +166,11 @@ const API = {
   coinpaprika: "https://api.coinpaprika.com/v1",
   mempool: "https://mempool.space/api",
   fearGreed: "https://api.alternative.me/fng/?limit=1&format=json",
-  gold: "https://alyawmgold.com/api/v1/spot/latest?country=USD"
+  gold: "https://api.gold-api.com/price/XAU"
 };
 const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
-  network: 2 * 60_000, gold: 5 * 60_000,
+  network: 2 * 60_000, gold: 30_000,
   sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000
 };
 const state = { btcPrice: null, dailyCandles: [], hourlyCandles: [], currentPeriod: "1M", sourceFailures: new Set() };
@@ -410,15 +410,23 @@ async function refreshFearGreed() {
 }
 async function refreshGold() {
   try {
-    const data = await fetchJson(API.gold), gold = data?.metals?.gold, price = Number(gold?.units?.troyOunce);
-    if (!Number.isFinite(price) || price <= 0) throw new Error("Gold quote unavailable");
-    setText("goldPrice", formatUsd(price)); cachedWrite("gold-price", { price, quoteTime: gold.quoteRecordedAtUtc, stale: gold.isQuoteStale });
+    const data = await fetchJson(API.gold);
+    const price = Number(data?.price);
+    if (!Number.isFinite(price) || price <= 0 || data?.symbol !== "XAU") throw new Error("Gold quote unavailable");
+    const updatedAt = data.updatedAt ? Date.parse(data.updatedAt) : NaN;
+    const isFresh = Number.isFinite(updatedAt) && Date.now() - updatedAt < 3 * 60_000;
+    setText("goldPrice", formatUsd(price));
+    cachedWrite("gold-price", { price, updatedAt: data.updatedAt, updatedAtReadable: data.updatedAtReadable });
     if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / price).toFixed(2));
-    reportSource("Gold", !gold.isQuoteStale); markUpdated();
+    reportSource("Gold", isFresh);
+    markUpdated();
   } catch (error) {
     console.error("Gold quote:", error);
     const old = cachedRead("gold-price", 24 * 60 * 60_000);
-    if (old?.price) { setText("goldPrice", formatUsd(old.price)); if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / old.price).toFixed(2)); }
+    if (old?.price) {
+      setText("goldPrice", formatUsd(old.price));
+      if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / old.price).toFixed(2));
+    }
     reportSource("Gold", false);
   }
 }
