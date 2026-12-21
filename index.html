@@ -1097,7 +1097,7 @@ function connectBinanceUsdtBrl() {
 
   let socket;
   try {
-    socket = new WebSocket("wss://stream.binance.com:443/ws/usdtbrl@trade");
+    socket = new WebSocket("wss://data-stream.binance.vision:443/ws/usdtbrl@trade");
   } catch (error) {
     console.error("Could not open Binance USDT/BRL WebSocket:", error);
     scheduleBinanceUsdtBrlReconnect();
