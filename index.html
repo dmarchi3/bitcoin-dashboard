@@ -25,7 +25,7 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 .panel-number{font-size:10px;color:#64778b;margin-right:7px}
 .tag{font-size:9px;letter-spacing:.7px;color:var(--muted);border:1px solid var(--line);padding:4px 7px;border-radius:5px}
 .price-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.price{font-size:clamp(27px,3vw,36px);font-weight:750;letter-spacing:-1.2px;line-height:1}
+.price{font-size:clamp(30px,3.2vw,40px);font-weight:750;letter-spacing:-1.2px;line-height:1}
 .price-change{font-size:12px;color:var(--green);font-weight:700;margin-top:7px}
 .price-meta{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:10px}
 .chart-wrap{position:relative;flex:1;min-height:100px;margin-top:10px}
@@ -225,7 +225,7 @@ function formatUsd(value, digits = 2) {
 function formatBtcPrice(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return "--";
-  return new Intl.NumberFormat("pt-BR", {
+  return "$ " + new Intl.NumberFormat("pt-BR", {
     maximumFractionDigits: 0
   }).format(n);
 }
