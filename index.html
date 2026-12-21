@@ -410,7 +410,7 @@ async function refreshNetwork() {
   const results = await Promise.allSettled([
     blockRequest,
     fetchJson(API.mempool + "/v1/difficulty-adjustment"),
-    fetchJson(API.mempool + "/v1/mining/hashrate/1w"),
+    fetchJson(API.mempool + "/v1/mining/hashrate/1m"),
     fetchJson(API.mempool + "/v1/fees/recommended")
   ]);
 
