@@ -364,14 +364,18 @@ async function refreshTicker() {
 
     const price = Number(ticker.price);
     if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid BTC ticker price");
-    applyCoinbaseTicker({
-      price,
-      high_24h: ticker.high,
-      low_24h: ticker.low,
-      open_24h: Number(ticker.price) / (1 + Number(ticker.price) / Number(ticker.price) * 0),
-      time: ticker.time
-    });
-    // REST stats supply the actual 24-hour open price and update the percentage calculation.
+    // The REST ticker endpoint supplies the latest trade price. The separate
+    // /stats endpoint supplies the 24-hour high, low and open values.
+    state.btcPrice = price;
+    setText("btcPrice", formatUsd(price));
+    cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
+    renderMovingAverages();
+
+    const gold = Number(cachedRead("gold-price", 30 * 60_000)?.price);
+    if (gold > 0) setText("btcGoldRatio", (price / gold).toFixed(2));
+
+    reportSource("BTC price", true);
+    markUpdated();
   } catch (error) {
     console.error("BTC REST ticker:", error);
     const old = cachedRead("btc-price", 24 * 60 * 60_000);
