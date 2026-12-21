@@ -99,6 +99,114 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
  .metric{padding:8px 9px}.metric-label{margin-bottom:4px}.metric-note{margin-top:3px}
  .network-table td{padding:5px 3px}.sentiment-top{margin-bottom:2px}
 }
+
+/* Quadrant 04: macro reference rows and inline Fear & Greed card */
+.quad-four.clean-market{
+  display:grid;
+  grid-template-columns:1fr;
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:10px;
+  flex:1;
+  min-height:0;
+}
+.quad-four.clean-market .macro-tile{
+  grid-column:1/-1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:0;
+  padding:10px 15px;
+  gap:0;
+}
+.macro-heading{
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1px;
+  margin-bottom:3px;
+}
+.macro-row{
+  display:grid;
+  grid-template-columns:minmax(95px,1fr) auto minmax(70px,auto);
+  align-items:center;
+  gap:9px;
+  padding:8px 0;
+  border-bottom:1px solid #253446;
+}
+.macro-row:last-child{border-bottom:0}
+.macro-label{
+  color:var(--muted);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.7px;
+}
+.macro-value{
+  color:var(--text);
+  font-size:clamp(15px,1.65vw,20px);
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  text-align:right;
+}
+.macro-value-with-unit{
+  display:flex;
+  align-items:baseline;
+  justify-content:flex-end;
+  gap:5px;
+}
+.macro-unit{
+  color:var(--muted);
+  font-size:11px;
+  font-weight:700;
+}
+.macro-date{
+  color:var(--muted);
+  font-size:8px;
+  white-space:nowrap;
+  text-align:right;
+}
+.quad-four.clean-market .fear-inline{
+  grid-column:1/-1;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:64px;
+  padding:10px 15px;
+  text-align:center;
+}
+.fear-inline-title{
+  color:#ffffff;
+  font-size:13px;
+  font-weight:800;
+}
+.fear-inline .sentiment-number{
+  font-size:clamp(21px,2.2vw,27px);
+  line-height:1;
+  letter-spacing:-.5px;
+  text-shadow:none;
+}
+.fear-inline-classification{
+  color:var(--text);
+  font-size:12px;
+  font-weight:700;
+}
+.fear-inline .sentiment-category{
+  font-size:12px;
+  letter-spacing:0;
+  font-weight:700;
+}
+@media(max-width:850px){
+  .quad-four.clean-market{min-height:250px;grid-template-rows:minmax(0,1fr) auto}
+  .quad-four.clean-market .market-tile{min-height:0}
+  .quad-four.clean-market .fear-inline{min-height:62px}
+  .macro-row{grid-template-columns:minmax(85px,1fr) auto minmax(62px,auto);gap:6px;padding:7px 0}
+  .macro-label{font-size:9px}
+  .macro-date{font-size:7px}
+  .macro-value{font-size:15px}
+}
+
 </style>
 </head>
 <body>
@@ -140,26 +248,33 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">04</span>MARKET SENTIMENT &amp; GOLD</div><span class="tag">ALTERNATIVE ASSETS</span></div>
   <div class="quad-four clean-market">
-   <div class="market-tile fear-tile">
-    <div class="sentiment-number" id="fearGreedValue">--</div>
-    <div class="sentiment-category" id="fearGreedLabel">LOADING</div>
-   </div>
-   <div class="market-tile gold-tile">
-    <div class="sub-title">GOLD PRICE</div>
-    <div class="gold-price" id="goldPrice">--</div>
-    <div class="gold-symbol">USD / TROY OUNCE</div>
-   </div>
-   <div class="market-tile ratio-tile">
-    <div>
-     <div class="sub-title">BTC / GOLD (OZ)</div>
-     <div class="ratio-caption">Gold ounces equivalent to 1 BTC</div>
+   <div class="market-tile macro-tile">
+    <div class="macro-heading">MARKET REFERENCES</div>
+    <div class="macro-row">
+     <span class="macro-label">USD / BRL</span>
+     <span class="macro-value" id="usdBrlValue">--</span>
+     <span class="macro-date" id="usdBrlDate">--</span>
     </div>
-    <div class="ratio-value"><span id="btcGoldRatio">--</span> <span>oz</span></div>
+    <div class="macro-row">
+     <span class="macro-label">BRENT SPOT</span>
+     <span class="macro-value" id="brentSpotValue">--</span>
+     <span class="macro-date" id="brentSpotDate">--</span>
+    </div>
+    <div class="macro-row">
+     <span class="macro-label">BTC / GOLD (OZ)</span>
+     <span class="macro-value macro-value-with-unit"><span id="btcGoldRatio">--</span><span class="macro-unit">oz</span></span>
+     <span class="macro-date">Gold ounces per BTC</span>
+    </div>
+   </div>
+   <div class="market-tile fear-tile fear-inline">
+    <span class="fear-inline-title">Fear And Greed Index</span>
+    <span class="sentiment-number" id="fearGreedValue">--</span>
+    <span class="fear-inline-classification">(<span class="sentiment-category" id="fearGreedLabel">loading</span>)</span>
    </div>
   </div>
  </section>
 </main>
-<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
+<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">FRANKFURTER</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
 <script>
 "use strict";
 
@@ -168,12 +283,15 @@ const API = {
   coinpaprika: "https://api.coinpaprika.com/v1",
   mempool: "https://mempool.space/api",
   fearGreed: "https://api.alternative.me/fng/?limit=1&format=json",
-  gold: "https://api.gold-api.com/price/XAU"
+  gold: "https://api.gold-api.com/price/XAU",
+  usdBrl: "https://api.frankfurter.dev/v2/rate/usd/brl",
+  brentSpot: "https://api.agentdatahub.de/api/v1/call/crude-oil-spot-prices?grade=brent&compact=1"
 };
 const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
   network: 2 * 60_000, gold: 30_000,
-  sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000, intraday: 5 * 60_000
+  sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000, intraday: 5 * 60_000,
+  macro: 60 * 60_000
 };
 const state = {
   btcPrice: null,
@@ -227,6 +345,16 @@ function formatBtcPrice(value) {
   if (!Number.isFinite(n)) return "--";
   return "$ " + new Intl.NumberFormat("pt-BR", {
     maximumFractionDigits: 0
+  }).format(n);
+}
+function formatBrlRate(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return "--";
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   }).format(n);
 }
 function formatCompactUsd(value) {
@@ -857,7 +985,7 @@ async function refreshFearGreed() {
   try {
     const data = await fetchJson(API.fearGreed), row = data?.data?.[0], value = Number(row?.value);
     if (!Number.isFinite(value)) throw new Error("Invalid Fear & Greed data");
-    setText("fearGreedValue", String(value)); setText("fearGreedLabel", String(row.value_classification || "").toUpperCase());
+    setText("fearGreedValue", String(value)); setText("fearGreedLabel", String(row.value_classification || "").toLowerCase());
     const color = value < 25 ? "#ef7180" : value < 50 ? "#e9a04a" : value < 75 ? "#d5c65c" : "#42cf98";
     $("fearGreedValue").style.color = color; $("fearGreedLabel").style.color = color;
     cachedWrite("fear-greed", { value, label: row.value_classification });
@@ -865,10 +993,71 @@ async function refreshFearGreed() {
   } catch (error) {
     console.error("Fear & Greed:", error);
     const old = cachedRead("fear-greed", 3 * 24 * 60 * 60_000);
-    if (old) { setText("fearGreedValue", String(old.value)); setText("fearGreedLabel", String(old.label || "").toUpperCase()); }
+    if (old) { setText("fearGreedValue", String(old.value)); setText("fearGreedLabel", String(old.label || "").toLowerCase()); }
     reportSource("Fear & Greed", false);
   }
 }
+async function refreshMacroReferences() {
+  const [fxResult, brentResult] = await Promise.allSettled([
+    fetchJson(API.usdBrl),
+    fetchJson(API.brentSpot)
+  ]);
+
+  // USD/BRL is a daily reference rate, not a tick-by-tick FX quote.
+  if (fxResult.status === "fulfilled") {
+    const fx = fxResult.value;
+    const rate = Number(fx?.rate);
+    if (Number.isFinite(rate) && rate > 0) {
+      setText("usdBrlValue", formatBrlRate(rate));
+      setText("usdBrlDate", fx.date ? "Reference · " + fx.date : "Reference rate");
+      cachedWrite("usd-brl", { rate, date: fx.date });
+    } else {
+      console.warn("Frankfurter returned an invalid USD/BRL quote:", fx);
+      const old = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
+      if (old?.rate) {
+        setText("usdBrlValue", formatBrlRate(old.rate));
+        setText("usdBrlDate", old.date ? "Reference · " + old.date : "Cached rate");
+      }
+    }
+  } else {
+    console.warn("USD/BRL reference rate unavailable:", fxResult.reason);
+    const old = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
+    if (old?.rate) {
+      setText("usdBrlValue", formatBrlRate(old.rate));
+      setText("usdBrlDate", old.date ? "Reference · " + old.date : "Cached rate");
+    }
+  }
+
+  // Brent Spot is the EIA Europe Brent Spot Price FOB, reported in USD/barrel.
+  if (brentResult.status === "fulfilled") {
+    const response = brentResult.value;
+    const latest = response?.data?.latest;
+    const value = Number(latest?.value);
+    const observationDate = latest?.period || response?.as_of;
+    if (Number.isFinite(value) && value > 0) {
+      setText("brentSpotValue", formatUsd(value, 2) + " / bbl");
+      setText("brentSpotDate", observationDate ? "EIA · " + observationDate : "EIA spot");
+      cachedWrite("brent-spot", { value, date: observationDate });
+    } else {
+      console.warn("Brent Spot API returned no valid latest value:", response);
+      const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
+      if (old?.value) {
+        setText("brentSpotValue", formatUsd(old.value, 2) + " / bbl");
+        setText("brentSpotDate", old.date ? "EIA · " + old.date : "Cached EIA data");
+      }
+    }
+  } else {
+    console.warn("Brent Spot reference unavailable:", brentResult.reason);
+    const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
+    if (old?.value) {
+      setText("brentSpotValue", formatUsd(old.value, 2) + " / bbl");
+      setText("brentSpotDate", old.date ? "EIA · " + old.date : "Cached EIA data");
+    }
+  }
+
+  markUpdated();
+}
+
 async function refreshGold() {
   try {
     const data = await fetchJson(API.gold);
@@ -924,12 +1113,25 @@ function loadWarmCache() {
     setText("btcDominance", Number(market.global?.bitcoin_dominance_percentage).toFixed(2) + "%"); setText("athDrawdown", formatPercent(market.quote.percent_from_price_ath));
   }
   const sentiment = cachedRead("fear-greed", 3 * 24 * 60 * 60_000);
-  if (sentiment) { setText("fearGreedValue", String(sentiment.value)); setText("fearGreedLabel", String(sentiment.label || "").toUpperCase()); }
+  if (sentiment) { setText("fearGreedValue", String(sentiment.value)); setText("fearGreedLabel", String(sentiment.label || "").toLowerCase()); }
   const gold = cachedRead("gold-price", 24 * 60 * 60_000);
   if (gold?.price) setText("goldPrice", formatUsd(gold.price));
   const daily = cachedRead("daily-candles-v2", 365 * 24 * 60 * 60_000);
   if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
   const hourly = cachedRead("hourly-candles-v3-1", 24 * 60 * 60_000);
+  if (hourly?.length > 1) state.hourlyCandles = hourly;
+  const sixHourly = cachedRead("six-hour-candles-v1", 24 * 60 * 60_000);
+  if (sixHourly?.length > 1) state.sixHourlyCandles = sixHourly;
+  updatePeriodChange();
+  const network = cachedRead("network-data", 7 * 24 * 60 * 60_000);
+  if (network) {
+    for (const [key, value] of Object.entries(network)) {
+      if (typeof value === "string" && $(key)) setText(key, value);
+    }
+    if (network.difficultyChange) setDifficultyChange(network.difficultyChange);
+  }
+}
+urly-candles-v3-1", 24 * 60 * 60_000);
   if (hourly?.length > 1) state.hourlyCandles = hourly;
   const sixHourly = cachedRead("six-hour-candles-v1", 24 * 60 * 60_000);
   if (sixHourly?.length > 1) state.sixHourlyCandles = sixHourly;
@@ -960,6 +1162,7 @@ function initialize() {
   refreshNetwork();
   refreshFearGreed();
   refreshGold();
+  refreshMacroReferences();
 
   setInterval(() => {
     if (!state.btcSocketConnected || Date.now() - state.btcSocketLastMessage > 15000) {
@@ -971,6 +1174,7 @@ function initialize() {
   setInterval(refreshMarketOverview, REFRESH.market);
   setInterval(refreshNetwork, REFRESH.network);
   setInterval(refreshGold, REFRESH.gold);
+  setInterval(refreshMacroReferences, REFRESH.macro);
   setInterval(refreshFearGreed, REFRESH.sentiment);
   setInterval(() => loadHistory(true), REFRESH.history);
 }
