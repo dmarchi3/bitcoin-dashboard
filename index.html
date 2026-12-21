@@ -473,9 +473,9 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
     <div class="metric-note" id="brentSpotDate">EIA daily · USD / barrel</div>
    </div>
    <div class="metric">
-    <div class="metric-label">USD / BRL</div>
-    <div class="metric-value" id="usdBrlValue">--</div>
-    <div class="metric-note" id="usdBrlDate">Reference rate</div>
+    <div class="metric-label">USDT / BRL</div>
+    <div class="metric-value" id="usdtBrlValue">--</div>
+    <div class="metric-note" id="usdtBrlDate">Binance Spot · connecting</div>
    </div>
    <div class="metric">
     <div class="metric-label">US 10Y TREASURY</div>
@@ -490,7 +490,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   </div>
  </section>
 </main>
-<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">FRANKFURTER</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT · DAILY</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · <a href="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed" target="_blank" rel="noopener">U.S. TREASURY 10Y · DAILY</a> (via <a href="https://api.agentdatahub.de/docs/us-treasury-yield-curve" target="_blank" rel="noopener">AGENT DATA HUB</a>) · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
+<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://www.binance.com/pt-BR/trade/USDT_BRL?type=spot" target="_blank" rel="noopener">BINANCE SPOT USDT/BRL</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT · DAILY</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · <a href="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed" target="_blank" rel="noopener">U.S. TREASURY 10Y · DAILY</a> (via <a href="https://api.agentdatahub.de/docs/us-treasury-yield-curve" target="_blank" rel="noopener">AGENT DATA HUB</a>) · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
 <script>
 "use strict";
 
@@ -500,7 +500,7 @@ const API = {
   mempool: "https://mempool.space/api",
   fearGreed: "https://api.alternative.me/fng/?limit=1&format=json",
   gold: "https://api.gold-api.com/price/XAU",
-  usdBrl: "https://api.frankfurter.dev/v2/rate/usd/brl",
+  binanceUsdtBrlTicker: "https://data-api.binance.vision/api/v3/ticker/price?symbol=USDTBRL",
   brentSpot: "https://api.agentdatahub.de/api/v1/series/f.crude-oil-spot-prices.brent",
   us10y: "https://api.agentdatahub.de/api/v1/series/f.us-treasury-yield-curve.10Y"
 };
@@ -508,7 +508,7 @@ const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
   network: 2 * 60_000, gold: 30_000,
   sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000, intraday: 5 * 60_000,
-  macro: 60 * 60_000
+  macro: 60 * 60_000, usdtBrlFallback: 15_000
 };
 const state = {
   btcPrice: null,
@@ -521,7 +521,12 @@ const state = {
   btcSocketConnected: false,
   btcSocketLastMessage: 0,
   btcSocketRetryTimer: null,
-  btcSocketRetryDelay: 3000
+  btcSocketRetryDelay: 3000,
+  usdtBrlSocket: null,
+  usdtBrlSocketConnected: false,
+  usdtBrlSocketLastMessage: 0,
+  usdtBrlSocketRetryTimer: null,
+  usdtBrlSocketRetryDelay: 3000
 };
 const $ = id => document.getElementById(id);
 
@@ -564,15 +569,37 @@ function formatBtcPrice(value) {
     maximumFractionDigits: 0
   }).format(n);
 }
-function formatBrlRate(value) {
+function formatUsdtBrl(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return "--";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4
   }).format(n);
+}
+function applyBinanceUsdtBrl(price, timestamp, live) {
+  const value = Number(price);
+  if (!Number.isFinite(value) || value <= 0) return false;
+
+  const quoteTime = Number.isFinite(Number(timestamp)) && Number(timestamp) > 0
+    ? Number(timestamp)
+    : Date.now();
+
+  setText("usdtBrlValue", formatUsdtBrl(value));
+  const timeLabel = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  }).format(new Date(quoteTime));
+
+  setText("usdtBrlDate", live
+    ? "BINANCE SPOT · LIVE " + timeLabel
+    : "BINANCE SPOT · SNAPSHOT " + timeLabel);
+
+  cachedWrite("usdt-brl", { price: value, timestamp: quoteTime });
+  reportSource("USDT/BRL", true);
+  markUpdated();
+  return true;
 }
 function formatCompactUsd(value) {
   const n = Number(value); if (!Number.isFinite(n)) return "--";
@@ -1019,6 +1046,106 @@ function connectCoinbaseTicker() {
     scheduleCoinbaseReconnect();
   });
 }
+async function refreshUsdtBrl() {
+  try {
+    const ticker = await fetchJson(API.binanceUsdtBrlTicker, 10000);
+
+    // Do not let a REST response overwrite a newer WebSocket trade.
+    if (state.usdtBrlSocketConnected &&
+        Date.now() - state.usdtBrlSocketLastMessage < 15000) return;
+
+    if (ticker?.symbol !== "USDTBRL" ||
+        !applyBinanceUsdtBrl(ticker.price, Date.now(), false)) {
+      throw new Error("Invalid Binance USDTBRL ticker response");
+    }
+  } catch (error) {
+    console.warn("Binance USDT/BRL REST ticker unavailable:", error);
+    if (!state.usdtBrlSocketConnected ||
+        Date.now() - state.usdtBrlSocketLastMessage > 30000) {
+      reportSource("USDT/BRL", false);
+    }
+    const old = cachedRead("usdt-brl", 24 * 60 * 60_000);
+    if (old?.price && !$("usdtBrlValue").textContent.trim().startsWith("R$")) {
+      setText("usdtBrlValue", formatUsdtBrl(old.price));
+      const cachedTime = old.timestamp
+        ? new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(old.timestamp))
+        : "last quote";
+      setText("usdtBrlDate", "BINANCE SPOT · CACHED " + cachedTime);
+    }
+  }
+}
+
+function scheduleBinanceUsdtBrlReconnect() {
+  if (state.usdtBrlSocketRetryTimer) return;
+  const delay = state.usdtBrlSocketRetryDelay;
+  state.usdtBrlSocketRetryDelay = Math.min(delay * 2, 30000);
+  state.usdtBrlSocketRetryTimer = setTimeout(() => {
+    state.usdtBrlSocketRetryTimer = null;
+    connectBinanceUsdtBrl();
+  }, delay);
+}
+
+function connectBinanceUsdtBrl() {
+  if (typeof WebSocket === "undefined") {
+    console.warn("WebSocket is unavailable; Binance REST polling remains active.");
+    return;
+  }
+
+  if (state.usdtBrlSocket &&
+      (state.usdtBrlSocket.readyState === WebSocket.CONNECTING ||
+       state.usdtBrlSocket.readyState === WebSocket.OPEN)) return;
+
+  let socket;
+  try {
+    socket = new WebSocket("wss://stream.binance.com:443/ws/usdtbrl@trade");
+  } catch (error) {
+    console.error("Could not open Binance USDT/BRL WebSocket:", error);
+    scheduleBinanceUsdtBrlReconnect();
+    return;
+  }
+
+  state.usdtBrlSocket = socket;
+
+  socket.addEventListener("open", () => {
+    if (state.usdtBrlSocket !== socket) return;
+    console.info("Binance USDTBRL trade stream connected.");
+  });
+
+  socket.addEventListener("message", event => {
+    if (state.usdtBrlSocket !== socket) return;
+
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch (error) {
+      console.warn("Invalid Binance USDTBRL WebSocket message:", error);
+      return;
+    }
+
+    if (message.e !== "trade" || message.s !== "USDTBRL") return;
+    const price = Number(message.p);
+    if (!Number.isFinite(price) || price <= 0) return;
+
+    state.usdtBrlSocketConnected = true;
+    state.usdtBrlSocketLastMessage = Date.now();
+    state.usdtBrlSocketRetryDelay = 3000;
+    applyBinanceUsdtBrl(price, message.T, true);
+  });
+
+  socket.addEventListener("error", event => {
+    console.warn("Binance USDT/BRL WebSocket reported an error:", event);
+  });
+
+  socket.addEventListener("close", () => {
+    if (state.usdtBrlSocket !== socket) return;
+    state.usdtBrlSocket = null;
+    state.usdtBrlSocketConnected = false;
+    state.usdtBrlSocketLastMessage = 0;
+    refreshUsdtBrl();
+    scheduleBinanceUsdtBrlReconnect();
+  });
+}
+
 async function refreshStats() {
   try {
     const stats = await fetchJson(API.coinbase + "/products/BTC-USD/stats");
@@ -1233,35 +1360,10 @@ async function refreshFearGreed() {
 }
 
 async function refreshMacroReferences() {
-  const [fxResult, brentResult, treasuryResult] = await Promise.allSettled([
-    fetchJson(API.usdBrl),
+  const [brentResult, treasuryResult] = await Promise.allSettled([
     fetchJson(API.brentSpot),
     fetchJson(API.us10y)
   ]);
-
-  // USD/BRL is a daily reference rate, not a tick-by-tick FX quote.
-  if (fxResult.status === "fulfilled") {
-    const fx = fxResult.value;
-    const rate = Number(fx?.rate);
-    if (Number.isFinite(rate) && rate > 0) {
-      setText("usdBrlValue", formatBrlRate(rate));
-      setText("usdBrlDate", fx.date ? "Frankfurter · " + fx.date : "Reference rate");
-      cachedWrite("usd-brl", { rate, date: fx.date });
-    } else {
-      const old = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
-      if (old?.rate) {
-        setText("usdBrlValue", formatBrlRate(old.rate));
-        setText("usdBrlDate", old.date ? "Frankfurter · " + old.date : "Cached rate");
-      }
-    }
-  } else {
-    console.warn("USD/BRL reference rate unavailable:", fxResult.reason);
-    const old = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
-    if (old?.rate) {
-      setText("usdBrlValue", formatBrlRate(old.rate));
-      setText("usdBrlDate", old.date ? "Frankfurter · " + old.date : "Cached rate");
-    }
-  }
 
   // EIA Brent is an official daily physical spot-price series, not an intraday futures quote.
   if (brentResult.status === "fulfilled") {
@@ -1386,10 +1488,13 @@ function loadWarmCache() {
     setText("goldPrice", formatUsd(gold.price));
     if (state.btcPrice) setText("btcGoldRatio", (state.btcPrice / gold.price).toFixed(2));
   }
-  const fx = cachedRead("usd-brl", 7 * 24 * 60 * 60_000);
-  if (fx?.rate) {
-    setText("usdBrlValue", formatBrlRate(fx.rate));
-    setText("usdBrlDate", fx.date ? "Frankfurter · " + fx.date : "Cached rate");
+  const usdtBrl = cachedRead("usdt-brl", 24 * 60 * 60_000);
+  if (usdtBrl?.price) {
+    setText("usdtBrlValue", formatUsdtBrl(usdtBrl.price));
+    const cachedTime = usdtBrl.timestamp
+      ? new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(usdtBrl.timestamp))
+      : "last quote";
+    setText("usdtBrlDate", "BINANCE SPOT · CACHED " + cachedTime);
   }
   const brent = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
   if (brent?.value) {
@@ -1435,6 +1540,17 @@ function initialize() {
   refreshFearGreed();
   refreshGold();
   refreshMacroReferences();
+
+  // Binance USDT/BRL Spot: real-time trade stream, with public REST fallback.
+  refreshUsdtBrl();
+  connectBinanceUsdtBrl();
+
+  setInterval(() => {
+    if (!state.usdtBrlSocketConnected ||
+        Date.now() - state.usdtBrlSocketLastMessage > 15000) {
+      refreshUsdtBrl();
+    }
+  }, REFRESH.usdtBrlFallback);
 
   setInterval(() => {
     if (!state.btcSocketConnected || Date.now() - state.btcSocketLastMessage > 15000) {
