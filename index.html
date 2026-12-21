@@ -109,7 +109,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   <div class="panel-head"><div class="panel-title"><span class="panel-number">01</span>BITCOIN PRICE</div><span class="tag">BTC / USD</span></div>
   <div class="price-row"><div><div class="price" id="btcPrice">Loading...</div><div class="price-change" id="btcChange">Connecting to market data...</div></div><div class="price-meta"><span>HIGH <b id="btcHigh" style="color:var(--text)">--</b></span><span>LOW <b id="btcLow" style="color:var(--text)">--</b></span></div></div>
   <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
-  <div class="periods"><button>1D</button><button>1W</button><button class="active">1M</button><button>1Y</button><button>ALL</button></div>
+  <div class="periods"><button>1D</button><button>1W</button><button class="active">1M</button><button>365D</button></div>
  </section>
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">02</span>MARKET INDICATORS</div><span class="tag">VALUATION</span></div>
@@ -273,7 +273,7 @@ async function loadHistory(force = false) {
     state.dailyCandles = cached; renderSelectedChart(); renderMovingAverages(); reportSource("price history", true); return;
   }
   try {
-    const now = Date.now(), day = 86400_000, start = new Date(now - 365 * day), split = new Date(now - 65 * day), end = new Date(now);
+    const now = Date.now(), day = 86400_000, start = new Date(now - 365 * day), split = new Date(now - 70 * day), end = new Date(now);
     const base = API.coinbase + "/products/BTC-USD/candles?granularity=86400";
     const [older, newer] = await Promise.all([
       fetchJson(base + "&start=" + encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(split.toISOString())),
