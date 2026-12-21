@@ -293,6 +293,67 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   .quad-four.clean-market .fear-inline{min-height:62px}
 }
 
+
+/* Card B: consistent two-column alignment for all reference rows */
+.quad-four.clean-market .macro-tile{
+  padding:8px 13px;
+}
+.quad-four.clean-market .macro-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(94px,auto);
+  align-items:center;
+  column-gap:10px;
+  padding:8px 0;
+  border-bottom:1px solid #253446;
+}
+.quad-four.clean-market .macro-row:last-child{
+  border-bottom:0;
+}
+.quad-four.clean-market .macro-meta{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:2px;
+  min-width:0;
+}
+.quad-four.clean-market .macro-label{
+  font-size:9px;
+  line-height:1.2;
+  text-align:left;
+}
+.quad-four.clean-market .macro-date{
+  grid-column:auto;
+  margin:0;
+  text-align:left;
+  font-size:7px;
+  line-height:1.2;
+}
+.quad-four.clean-market .macro-value{
+  justify-self:end;
+  align-self:center;
+  text-align:right;
+  font-size:clamp(12px,1.25vw,16px);
+  line-height:1.15;
+}
+.quad-four.clean-market .macro-value-with-unit{
+  display:flex;
+  justify-content:flex-end;
+  align-items:baseline;
+  gap:4px;
+}
+@media(max-width:850px){
+  .quad-four.clean-market .macro-tile{padding:7px 8px}
+  .quad-four.clean-market .macro-row{
+    grid-template-columns:minmax(0,1fr) minmax(78px,auto);
+    column-gap:6px;
+    padding:8px 0;
+  }
+  .quad-four.clean-market .macro-label{font-size:8px;letter-spacing:.25px}
+  .quad-four.clean-market .macro-date{display:block;font-size:6px}
+  .quad-four.clean-market .macro-value{font-size:11px}
+}
+
 </style>
 </head>
 <body>
@@ -341,19 +402,25 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
    </div>
    <div class="market-tile macro-tile">
     <div class="macro-row">
-     <span class="macro-label">USD / BRL</span>
+     <div class="macro-meta">
+      <span class="macro-label">USD / BRL</span>
+      <span class="macro-date" id="usdBrlDate">--</span>
+     </div>
      <span class="macro-value" id="usdBrlValue">--</span>
-     <span class="macro-date" id="usdBrlDate">--</span>
     </div>
     <div class="macro-row">
-     <span class="macro-label">BRENT SPOT</span>
+     <div class="macro-meta">
+      <span class="macro-label">BRENT SPOT</span>
+      <span class="macro-date" id="brentSpotDate">--</span>
+     </div>
      <span class="macro-value" id="brentSpotValue">--</span>
-     <span class="macro-date" id="brentSpotDate">--</span>
     </div>
     <div class="macro-row">
-     <span class="macro-label">BTC / XAU (OZ)</span>
+     <div class="macro-meta">
+      <span class="macro-label">BTC / XAU (OZ)</span>
+      <span class="macro-date">Gold ounces per BTC</span>
+     </div>
      <span class="macro-value macro-value-with-unit"><span id="btcGoldRatio">--</span><span class="macro-unit">oz</span></span>
-     <span class="macro-date">Gold ounces per BTC</span>
     </div>
    </div>
    <div class="market-tile fear-tile fear-inline">
