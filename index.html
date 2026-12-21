@@ -107,9 +107,9 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
 <main class="dashboard">
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">01</span>BITCOIN PRICE</div><span class="tag">BTC / USD</span></div>
-  <div class="price-row"><div><div class="price" id="btcPrice">Loading...</div><div class="price-change" id="btcChange">Connecting to market data...</div></div><div class="price-meta"><span>HIGH <b id="btcHigh" style="color:var(--text)">--</b></span><span>LOW <b id="btcLow" style="color:var(--text)">--</b></span></div></div>
+  <div class="price-row"><div><div class="price" id="btcPrice">Loading...</div><div class="price-change" id="btcChange">Loading 1D change...</div></div><div class="price-meta"><span>HIGH <b id="btcHigh" style="color:var(--text)">--</b></span><span>LOW <b id="btcLow" style="color:var(--text)">--</b></span></div></div>
   <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
-  <div class="periods"><button>1D</button><button>1W</button><button class="active">1M</button><button>365D</button></div>
+  <div class="periods"><button class="active">1D</button><button>1W</button><button>1M</button><button>365D</button></div>
  </section>
  <section class="panel">
   <div class="panel-head"><div class="panel-title"><span class="panel-number">02</span>MARKET INDICATORS</div><span class="tag">VALUATION</span></div>
@@ -171,13 +171,13 @@ const API = {
 const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
   network: 2 * 60_000, gold: 30_000,
-  sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000
+  sentiment: 6 * 60 * 60_000, history: 6 * 60 * 60_000, intraday: 5 * 60_000
 };
 const state = {
   btcPrice: null,
   dailyCandles: [],
   hourlyCandles: [],
-  currentPeriod: "1M",
+  currentPeriod: "1D",
   sourceFailures: new Set(),
   btcSocket: null,
   btcSocketConnected: false,
@@ -269,50 +269,157 @@ function drawChart(values) {
   render();
   if (!canvas.dataset.resizeBound) { new ResizeObserver(render).observe(canvas); canvas.dataset.resizeBound = "1"; }
 }
+function getSelectedPeriodCandles() {
+  const isIntraday = state.currentPeriod === "1D";
+  const all = isIntraday ? state.hourlyCandles : state.dailyCandles;
+  if (!Array.isArray(all) || all.length === 0) return [];
+
+  const daysByPeriod = { "1D": 1, "1W": 7, "1M": 30, "365D": 365 };
+  const days = daysByPeriod[state.currentPeriod] || 1;
+  const cutoff = Math.floor(Date.now() / 1000) - days * 86400;
+
+  return all.filter(candle => Number(candle.time) >= cutoff);
+}
+
+function updatePeriodChange() {
+  const selected = getSelectedPeriodCandles();
+  const currentPrice = Number(state.btcPrice);
+  const el = $("btcChange");
+  if (!el) return;
+
+  const labels = {
+    "1D": "in the last 24 hours",
+    "1W": "in the last 7 days",
+    "1M": "in the last 30 days",
+    "365D": "in the last 365 days"
+  };
+
+  if (selected.length === 0 || !Number.isFinite(currentPrice) || currentPrice <= 0) {
+    el.textContent = "Loading " + state.currentPeriod + " change...";
+    el.style.color = "var(--muted)";
+    return;
+  }
+
+  const firstCandle = selected[0];
+  const referencePrice = Number(firstCandle.open) > 0
+    ? Number(firstCandle.open)
+    : Number(firstCandle.close);
+
+  if (!Number.isFinite(referencePrice) || referencePrice <= 0) {
+    el.textContent = "Loading " + state.currentPeriod + " change...";
+    el.style.color = "var(--muted)";
+    return;
+  }
+
+  const change = (currentPrice / referencePrice - 1) * 100;
+  const direction = change >= 0 ? "▲ " : "▼ ";
+  el.textContent = direction + formatPercent(change) + "  " + labels[state.currentPeriod];
+  el.style.color = change >= 0 ? "var(--green)" : "var(--red)";
+}
+
 function renderSelectedChart() {
-  const all = state.currentPeriod === "1D" ? state.hourlyCandles : state.dailyCandles;
-  if (!all || all.length < 2) return;
-  let selected = all;
-  if (state.currentPeriod === "1W") selected = all.slice(-7);
-  if (state.currentPeriod === "1M") selected = all.slice(-30);
-  if (state.currentPeriod === "1Y") selected = all.slice(-365);
-  if (selected.length >= 2) drawChart(selected.map(c => c.close));
+  const selected = getSelectedPeriodCandles();
+  if (selected.length < 2) {
+    updatePeriodChange();
+    return;
+  }
+
+  const values = selected.map(candle => Number(candle.close)).filter(Number.isFinite);
+  const livePrice = Number(state.btcPrice);
+  if (Number.isFinite(livePrice) && livePrice > 0) values.push(livePrice);
+
+  if (values.length >= 2) drawChart(values);
+  updatePeriodChange();
 }
 async function loadHistory(force = false) {
-  const cached = !force ? cachedRead("daily-candles", REFRESH.history) : null;
+  const cached = !force ? cachedRead("daily-candles-v2", REFRESH.history) : null;
   if (cached?.length > 1) {
-    state.dailyCandles = cached; renderSelectedChart(); renderMovingAverages(); reportSource("price history", true); return;
+    state.dailyCandles = cached;
+    renderSelectedChart();
+    renderMovingAverages();
+    reportSource("price history", true);
+    return;
   }
+
   try {
-    const now = Date.now(), day = 86400_000, start = new Date(now - 365 * day), split = new Date(now - 70 * day), end = new Date(now);
+    const now = Date.now();
+    const day = 86400_000;
+    const start = new Date(now - 365 * day);
+    const split = new Date(now - 70 * day);
+    const end = new Date(now);
     const base = API.coinbase + "/products/BTC-USD/candles?granularity=86400";
+
+    // Coinbase allows at most 300 candles per request. Two date ranges cover 365 days.
     const [older, newer] = await Promise.all([
       fetchJson(base + "&start=" + encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(split.toISOString())),
       fetchJson(base + "&start=" + encodeURIComponent(split.toISOString()) + "&end=" + encodeURIComponent(end.toISOString()))
     ]);
-    const merged = [...older, ...newer].filter(r => Array.isArray(r) && r.length >= 5)
-      .map(r => ({ time: Number(r[0]), close: Number(r[4]) })).filter(r => Number.isFinite(r.time) && Number.isFinite(r.close)).sort((a,b) => a.time - b.time);
-    const unique = Array.from(new Map(merged.map(r => [r.time, r])).values());
+
+    const merged = [...older, ...newer]
+      .filter(row => Array.isArray(row) && row.length >= 5)
+      .map(row => ({
+        time: Number(row[0]),
+        open: Number(row[3]),
+        close: Number(row[4])
+      }))
+      .filter(row => Number.isFinite(row.time) && Number.isFinite(row.open) && Number.isFinite(row.close) && row.close > 0)
+      .sort((a, b) => a.time - b.time);
+
+    const unique = Array.from(new Map(merged.map(row => [row.time, row])).values());
     if (unique.length < 200) throw new Error("Insufficient daily candle history");
-    state.dailyCandles = unique; cachedWrite("daily-candles", unique);
-    reportSource("price history", true); renderMovingAverages(); renderSelectedChart();
+
+    state.dailyCandles = unique;
+    cachedWrite("daily-candles-v2", unique);
+    reportSource("price history", true);
+    renderMovingAverages();
+    renderSelectedChart();
   } catch (error) {
-    console.error("BTC daily history:", error); reportSource("price history", false);
-    const old = cachedRead("daily-candles", 365 * 24 * 60 * 60_000);
-    if (old?.length > 1) { state.dailyCandles = old; renderMovingAverages(); renderSelectedChart(); }
+    console.error("BTC daily history:", error);
+    reportSource("price history", false);
+    const old = cachedRead("daily-candles-v2", 365 * 24 * 60 * 60_000);
+    if (old?.length > 1) {
+      state.dailyCandles = old;
+      renderMovingAverages();
+      renderSelectedChart();
+    }
   }
 }
 async function loadIntradayCandles() {
-  const cached = cachedRead("hourly-candles", REFRESH.history);
-  if (cached?.length > 1) { state.hourlyCandles = cached; return; }
+  const cached = cachedRead("hourly-candles-v2", REFRESH.intraday);
+  if (cached?.length > 1) {
+    state.hourlyCandles = cached;
+    renderSelectedChart();
+    return;
+  }
+
   try {
-    const end = new Date(), start = new Date(end.getTime() - 24 * 60 * 60_000);
-    const url = API.coinbase + "/products/BTC-USD/candles?granularity=3600&start=" + encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(end.toISOString());
+    const end = new Date();
+    const start = new Date(end.getTime() - 24 * 60 * 60_000);
+    const url = API.coinbase + "/products/BTC-USD/candles?granularity=3600&start=" +
+      encodeURIComponent(start.toISOString()) + "&end=" + encodeURIComponent(end.toISOString());
     const rows = await fetchJson(url);
-    state.hourlyCandles = rows.filter(r => Array.isArray(r) && r.length >= 5)
-      .map(r => ({ time: Number(r[0]), close: Number(r[4]) })).filter(r => Number.isFinite(r.close)).sort((a,b) => a.time - b.time);
-    cachedWrite("hourly-candles", state.hourlyCandles);
-  } catch (error) { console.error("BTC hourly candles:", error); }
+
+    state.hourlyCandles = rows
+      .filter(row => Array.isArray(row) && row.length >= 5)
+      .map(row => ({
+        time: Number(row[0]),
+        open: Number(row[3]),
+        close: Number(row[4])
+      }))
+      .filter(row => Number.isFinite(row.time) && Number.isFinite(row.open) &&
+        Number.isFinite(row.close) && row.close > 0)
+      .sort((a, b) => a.time - b.time);
+
+    cachedWrite("hourly-candles-v2", state.hourlyCandles);
+    renderSelectedChart();
+  } catch (error) {
+    console.error("BTC hourly candles:", error);
+    const old = cachedRead("hourly-candles-v2", 24 * 60 * 60_000);
+    if (old?.length > 1) {
+      state.hourlyCandles = old;
+      renderSelectedChart();
+    }
+  }
 }
 function renderMovingAverages() {
   if (state.dailyCandles.length < 200) return;
@@ -331,22 +438,12 @@ function applyCoinbaseTicker(ticker) {
 
   const high = Number(ticker.high_24h);
   const low = Number(ticker.low_24h);
-  const open = Number(ticker.open_24h);
-
   if (Number.isFinite(high) && high > 0) setText("btcHigh", formatUsd(high, 0));
   if (Number.isFinite(low) && low > 0) setText("btcLow", formatUsd(low, 0));
 
-  if (Number.isFinite(open) && open > 0) {
-    const change = (price / open - 1) * 100;
-    const el = $("btcChange");
-    if (el) {
-      el.textContent = (change >= 0 ? "▲ " : "▼ ") + formatPercent(change) + "  in the last 24 hours";
-      el.style.color = change >= 0 ? "var(--green)" : "var(--red)";
-    }
-  }
-
   cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
   renderMovingAverages();
+  updatePeriodChange();
 
   const gold = Number(cachedRead("gold-price", 30 * 60_000)?.price);
   if (gold > 0) setText("btcGoldRatio", (price / gold).toFixed(2));
@@ -364,12 +461,12 @@ async function refreshTicker() {
 
     const price = Number(ticker.price);
     if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid BTC ticker price");
-    // The REST ticker endpoint supplies the latest trade price. The separate
-    // /stats endpoint supplies the 24-hour high, low and open values.
+
     state.btcPrice = price;
     setText("btcPrice", formatUsd(price));
     cachedWrite("btc-price", { price, time: ticker.time || new Date().toISOString() });
     renderMovingAverages();
+    updatePeriodChange();
 
     const gold = Number(cachedRead("gold-price", 30 * 60_000)?.price);
     if (gold > 0) setText("btcGoldRatio", (price / gold).toFixed(2));
@@ -382,6 +479,7 @@ async function refreshTicker() {
     if (old?.price && !state.btcPrice) {
       state.btcPrice = old.price;
       setText("btcPrice", formatUsd(old.price));
+      updatePeriodChange();
     }
     if (!state.btcSocketConnected || Date.now() - state.btcSocketLastMessage > 15000) {
       reportSource("BTC price", false);
@@ -471,15 +569,14 @@ function connectCoinbaseTicker() {
 async function refreshStats() {
   try {
     const stats = await fetchJson(API.coinbase + "/products/BTC-USD/stats");
-    const open = Number(stats.open), price = state.btcPrice;
-    setText("btcHigh", formatUsd(Number(stats.high), 0)); setText("btcLow", formatUsd(Number(stats.low), 0));
-    if (price > 0 && open > 0) {
-      const change = (price / open - 1) * 100, el = $("btcChange");
-      el.textContent = (change >= 0 ? "▲ " : "▼ ") + formatPercent(change) + "  in the last 24 hours";
-      el.style.color = change >= 0 ? "var(--green)" : "var(--red)";
-    }
-    reportSource("BTC 24h stats", true); markUpdated();
-  } catch (error) { console.error("BTC stats:", error); reportSource("BTC 24h stats", false); }
+    setText("btcHigh", formatUsd(Number(stats.high), 0));
+    setText("btcLow", formatUsd(Number(stats.low), 0));
+    reportSource("BTC 24h stats", true);
+    markUpdated();
+  } catch (error) {
+    console.error("BTC stats:", error);
+    reportSource("BTC 24h stats", false);
+  }
 }
 async function refreshMarketOverview() {
   try {
@@ -685,9 +782,23 @@ async function refreshGold() {
   }
 }
 async function selectPeriod(period) {
+  const allowedPeriods = ["1D", "1W", "1M", "365D"];
+  if (!allowedPeriods.includes(period)) return;
+
   state.currentPeriod = period;
-  document.querySelectorAll(".periods button").forEach(b => b.classList.toggle("active", b.textContent.trim() === period));
-  if (period === "1D") await loadIntradayCandles();
+  document.querySelectorAll(".periods button").forEach(button => {
+    button.classList.toggle("active", button.textContent.trim() === period);
+  });
+
+  setText("btcChange", "Loading " + period + " change...");
+  $("btcChange").style.color = "var(--muted)";
+
+  if (period === "1D") {
+    await loadIntradayCandles();
+  } else if (state.dailyCandles.length < 2) {
+    await loadHistory();
+  }
+
   renderSelectedChart();
 }
 function loadWarmCache() {
@@ -702,10 +813,11 @@ function loadWarmCache() {
   if (sentiment) { setText("fearGreedValue", String(sentiment.value)); setText("fearGreedLabel", String(sentiment.label || "").toUpperCase()); }
   const gold = cachedRead("gold-price", 24 * 60 * 60_000);
   if (gold?.price) setText("goldPrice", formatUsd(gold.price));
-  const daily = cachedRead("daily-candles", 365 * 24 * 60 * 60_000);
+  const daily = cachedRead("daily-candles-v2", 365 * 24 * 60 * 60_000);
   if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
-  const hourly = cachedRead("hourly-candles", 24 * 60 * 60_000);
+  const hourly = cachedRead("hourly-candles-v2", 24 * 60 * 60_000);
   if (hourly?.length > 1) state.hourlyCandles = hourly;
+  updatePeriodChange();
   const network = cachedRead("network-data", 7 * 24 * 60 * 60_000);
   if (network) {
     for (const [key, value] of Object.entries(network)) {
@@ -715,10 +827,15 @@ function loadWarmCache() {
 }
 function initialize() {
   loadWarmCache();
-  document.querySelectorAll(".periods button").forEach(b => b.addEventListener("click", () => selectPeriod(b.textContent.trim())));
+  document.querySelectorAll(".periods button").forEach(button => {
+    button.addEventListener("click", () => selectPeriod(button.textContent.trim()));
+  });
 
   // Start the public Coinbase WebSocket stream; REST remains the fallback.
   connectCoinbaseTicker();
+
+  // 1D is the default view, so fetch hourly candles on initial load.
+  loadIntradayCandles();
   loadHistory();
   refreshTicker();
   refreshStats();
