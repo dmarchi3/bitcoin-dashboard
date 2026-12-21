@@ -470,7 +470,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
    <div class="metric">
     <div class="metric-label">BRENT CRUDE OIL</div>
     <div class="metric-value" id="brentSpotValue">--</div>
-    <div class="metric-note" id="brentSpotDate">USD / BARREL · EIA</div>
+    <div class="metric-note" id="brentSpotDate">EIA daily · USD / barrel</div>
    </div>
    <div class="metric">
     <div class="metric-label">USD / BRL</div>
@@ -480,7 +480,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
    <div class="metric">
     <div class="metric-label">US 10Y TREASURY</div>
     <div class="metric-value" id="us10yValue">--</div>
-    <div class="metric-note" id="us10yDate">Daily par yield</div>
+    <div class="metric-note" id="us10yDate">Treasury daily yield</div>
    </div>
    <div class="metric">
     <div class="metric-label">FEAR AND GREED INDEX</div>
@@ -490,7 +490,7 @@ footer{height:17px;text-align:center;color:#617286;font-size:9px;letter-spacing:
   </div>
  </section>
 </main>
-<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">FRANKFURTER</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · <a href="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed" target="_blank" rel="noopener">U.S. TREASURY 10Y</a> · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
+<footer>DATA SOURCES: <a href="https://www.coinbase.com/" target="_blank" rel="noopener">COINBASE</a> · <a href="https://coinpaprika.com/" target="_blank" rel="noopener">COINPAPRIKA</a> · <a href="https://mempool.space/" target="_blank" rel="noopener">MEMPOOL.SPACE</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">ALTERNATIVE.ME</a> · <a href="https://gold-api.com/" target="_blank" rel="noopener">GOLD API</a> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">FRANKFURTER</a> · <a href="https://www.eia.gov/dnav/pet/hist/RBRTEd.htm" target="_blank" rel="noopener">EIA BRENT SPOT · DAILY</a> (via <a href="https://api.agentdatahub.de/docs/crude-oil-spot-prices" target="_blank" rel="noopener">AGENT DATA HUB</a>) · <a href="https://home.treasury.gov/treasury-daily-interest-rate-xml-feed" target="_blank" rel="noopener">U.S. TREASURY 10Y · DAILY</a> (via <a href="https://api.agentdatahub.de/docs/us-treasury-yield-curve" target="_blank" rel="noopener">AGENT DATA HUB</a>) · REST POLLING, NOT TICK-BY-TICK STREAMING</footer>
 <script>
 "use strict";
 
@@ -502,7 +502,7 @@ const API = {
   gold: "https://api.gold-api.com/price/XAU",
   usdBrl: "https://api.frankfurter.dev/v2/rate/usd/brl",
   brentSpot: "https://api.agentdatahub.de/api/v1/call/crude-oil-spot-prices?grade=brent&compact=1",
-  us10y: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=" + new Date().getUTCFullYear()
+  us10y: "https://api.agentdatahub.de/api/v1/call/us-treasury-yield-curve?maturity=10Y&compact=1"
 };
 const REFRESH = {
   ticker: 30_000, stats: 60_000, market: 10 * 60_000,
@@ -1236,7 +1236,7 @@ async function refreshMacroReferences() {
   const [fxResult, brentResult, treasuryResult] = await Promise.allSettled([
     fetchJson(API.usdBrl),
     fetchJson(API.brentSpot),
-    fetchText(API.us10y)
+    fetchJson(API.us10y)
   ]);
 
   // USD/BRL is a daily reference rate, not a tick-by-tick FX quote.
@@ -1263,92 +1263,57 @@ async function refreshMacroReferences() {
     }
   }
 
-  // Brent Spot is the EIA Europe Brent Spot Price FOB, in USD per barrel.
+  // EIA Brent is an official daily spot-price series, not an intraday futures quote.
   if (brentResult.status === "fulfilled") {
     const response = brentResult.value;
     const latest = response?.data?.latest;
     const value = Number(latest?.value);
     const observationDate = latest?.period || response?.as_of;
 
-    if (Number.isFinite(value) && value > 0) {
+    if (Number.isFinite(value) && value > 0 && observationDate) {
       setText("brentSpotValue", formatUsd(value, 2));
-      setText("brentSpotDate", observationDate ? "EIA · " + observationDate : "USD / BARREL");
+      setText("brentSpotDate", "EIA daily · " + observationDate);
       cachedWrite("brent-spot", { value, date: observationDate });
     } else {
-      console.warn("Brent Spot API returned no valid latest value:", response);
-      const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
-      if (old?.value) {
-        setText("brentSpotValue", formatUsd(old.value, 2));
-        setText("brentSpotDate", old.date ? "EIA · " + old.date : "USD / BARREL");
-      }
+      throw new Error("Brent response did not include a valid dated observation");
     }
   } else {
     console.warn("Brent Spot reference unavailable:", brentResult.reason);
-    const old = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
-    if (old?.value) {
-      setText("brentSpotValue", formatUsd(old.value, 2));
-      setText("brentSpotDate", old.date ? "EIA · " + old.date : "USD / BARREL");
-    }
   }
 
-  // Official U.S. Treasury daily par yield curve: extract the latest 10-year point.
+  // The U.S. Treasury publishes the 10-year par yield once per business day.
   if (treasuryResult.status === "fulfilled") {
-    try {
-      const xml = new DOMParser().parseFromString(treasuryResult.value, "application/xml");
-      if (xml.getElementsByTagName("parsererror").length) {
-        throw new Error("Invalid Treasury XML");
-      }
+    const response = treasuryResult.value;
+    const latest = response?.data?.latest;
+    const value = Number(latest?.value);
+    const observationDate = latest?.period || response?.as_of;
 
-      const entries = Array.from(xml.getElementsByTagNameNS("*", "entry"));
-      const observations = [];
-      for (const entry of entries) {
-        const properties = entry.getElementsByTagNameNS("*", "properties")[0] || entry;
-        const nodes = Array.from(properties.getElementsByTagName("*"));
-        const dateNode = nodes.find(node => node.localName === "NEW_DATE");
-        const yieldNode = nodes.find(node => node.localName === "BC_10YEAR");
-        const dateText = dateNode ? dateNode.textContent.trim() : "";
-        const value = yieldNode ? Number(yieldNode.textContent.trim()) : NaN;
-        const timestamp = Date.parse(dateText);
-
-        if (Number.isFinite(value) && value > 0 && Number.isFinite(timestamp)) {
-          observations.push({ value, timestamp });
-        }
-      }
-
-      observations.sort((a, b) => b.timestamp - a.timestamp);
-      const latest = observations[0];
-      if (!latest) throw new Error("No valid 10-year yield observation in Treasury feed");
-
-      const dateLabel = new Intl.DateTimeFormat("en-US", {
-        month: "short", day: "2-digit", year: "numeric", timeZone: "UTC"
-      }).format(new Date(latest.timestamp));
-
-      setText("us10yValue", latest.value.toFixed(2) + "%");
-      setText("us10yDate", "U.S. Treasury · " + dateLabel);
-      cachedWrite("us-10y", { value: latest.value, date: dateLabel, timestamp: latest.timestamp });
+    if (Number.isFinite(value) && value > 0 && observationDate) {
+      setText("us10yValue", value.toFixed(2) + "%");
+      setText("us10yDate", "Treasury daily · " + observationDate);
+      cachedWrite("us-10y", { value, date: observationDate });
       reportSource("US 10Y Treasury", true);
-    } catch (error) {
-      console.error("Could not parse U.S. Treasury yield:", error);
+    } else {
+      console.error("Treasury API returned no valid dated 10-year yield:", response);
       const old = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
       if (old?.value) {
         setText("us10yValue", Number(old.value).toFixed(2) + "%");
-        setText("us10yDate", "U.S. Treasury · " + (old.date || "Cached observation"));
+        setText("us10yDate", "Treasury daily · " + (old.date || "cached observation") + " · cached");
       }
       reportSource("US 10Y Treasury", false);
     }
   } else {
-    console.error("U.S. Treasury yield feed unavailable:", treasuryResult.reason);
+    console.error("U.S. Treasury yield API unavailable:", treasuryResult.reason);
     const old = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
     if (old?.value) {
       setText("us10yValue", Number(old.value).toFixed(2) + "%");
-      setText("us10yDate", "U.S. Treasury · " + (old.date || "Cached observation"));
+      setText("us10yDate", "Treasury daily · " + (old.date || "cached observation") + " · cached");
     }
     reportSource("US 10Y Treasury", false);
   }
 
   markUpdated();
 }
-
 async function refreshGold() {
   try {
     const data = await fetchJson(API.gold);
@@ -1419,12 +1384,12 @@ function loadWarmCache() {
   const brent = cachedRead("brent-spot", 14 * 24 * 60 * 60_000);
   if (brent?.value) {
     setText("brentSpotValue", formatUsd(brent.value, 2));
-    setText("brentSpotDate", brent.date ? "EIA · " + brent.date : "USD / BARREL");
+    setText("brentSpotDate", brent.date ? "EIA daily · " + brent.date : "EIA daily reference");
   }
   const us10y = cachedRead("us-10y", 7 * 24 * 60 * 60_000);
   if (us10y?.value) {
     setText("us10yValue", Number(us10y.value).toFixed(2) + "%");
-    setText("us10yDate", "U.S. Treasury · " + (us10y.date || "Cached observation"));
+    setText("us10yDate", "Treasury daily · " + (us10y.date || "cached observation"));
   }
   const daily = cachedRead("daily-candles-v2", 365 * 24 * 60 * 60_000);
   if (daily?.length > 1) { state.dailyCandles = daily; renderMovingAverages(); renderSelectedChart(); }
